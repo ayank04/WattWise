@@ -23,7 +23,7 @@ export const CampusMeterPanel: React.FC<CampusMeterPanelProps> = ({
 
   return (
     <aside
-      className="flex h-full w-full flex-col rounded-xl border border-[#E4E9ED] bg-white shadow-sm lg:w-[360px] shrink-0"
+      className="flex h-full w-full flex-col rounded-xl border border-[#E4E9ED] bg-white shadow-sm lg:w-[320px] xl:w-[356px] shrink-0"
       aria-label={`Meter Panel ${spec.buildingMeterId}`}
     >
       <div className="modal-header-navy flex items-start justify-between gap-2 rounded-t-xl border-b border-slate-700 bg-[#17263D] px-4 py-3 text-white">

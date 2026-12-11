@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { SceneHtml } from './SceneHtml';
 import { CAMPUS_POWERHOUSE_SPEC } from '../../data/electricalNetwork';
 import type { PowerhouseLiveTelemetry } from './campusStatusUtils';
 
@@ -22,11 +22,12 @@ export const CampusPowerhouse: React.FC<CampusPowerhouseProps> = ({
   onHoverChange,
   onSelect,
 }) => {
-  // Overhead incoming utility conductors curving smoothly from perimeter portal [48, 5.2, 27.5] to intake gantry
+  // Overhead incoming utility conductors curving from outer West portal (-66, 5.2, 2.5)
+  // to West-facing intake gantry (local +6.4 inside PI-rotated compound)
   const intakeLines = useMemo(() => {
-    const startX = CAMPUS_POWERHOUSE_SPEC.utilityIntakePoint[0] - CAMPUS_POWERHOUSE_SPEC.x;
+    const startX = -(CAMPUS_POWERHOUSE_SPEC.utilityIntakePoint[0] - CAMPUS_POWERHOUSE_SPEC.x);
     const startY = CAMPUS_POWERHOUSE_SPEC.utilityIntakePoint[1];
-    const startZ = CAMPUS_POWERHOUSE_SPEC.utilityIntakePoint[2] - CAMPUS_POWERHOUSE_SPEC.z;
+    const startZ = -(CAMPUS_POWERHOUSE_SPEC.utilityIntakePoint[2] - CAMPUS_POWERHOUSE_SPEC.z);
 
     return [-1.1, 0, 1.1].map((zOff) => {
       const curve = new THREE.CatmullRomCurve3([
@@ -64,6 +65,7 @@ export const CampusPowerhouse: React.FC<CampusPowerhouseProps> = ({
   return (
     <group
       position={[CAMPUS_POWERHOUSE_SPEC.x, 0, CAMPUS_POWERHOUSE_SPEC.z]}
+      rotation={[0, Math.PI, 0]}
       onPointerOver={handleOver}
       onPointerOut={handleOut}
       onClick={handleClick}
@@ -111,6 +113,17 @@ export const CampusPowerhouse: React.FC<CampusPowerhouseProps> = ({
       <mesh position={[0, 1.4, 6.7]}>
         <boxGeometry args={[15.4, 0.06, 0.06]} />
         <meshStandardMaterial color="#64748b" metalness={0.6} />
+      </mesh>
+      {/* Dedicated Eastern Entrance Gate Pillars Facing Powerhouse Service Road */}
+      {[-1.9, 1.9].map((gz) => (
+        <mesh key={`gate-p-${gz}`} position={[-7.3, 1.1, gz]} castShadow>
+          <boxGeometry args={[0.35, 2.2, 0.35]} />
+          <meshStandardMaterial color="#facc15" roughness={0.5} />
+        </mesh>
+      ))}
+      <mesh position={[-7.3, 2.25, 0]} castShadow>
+        <boxGeometry args={[0.25, 0.45, 4.2]} />
+        <meshStandardMaterial color="#0B1E36" roughness={0.5} />
       </mesh>
       {/* Hazard Warning Sign Plates */}
       <mesh position={[-7.85, 1.15, -3.2]}>
@@ -258,7 +271,7 @@ export const CampusPowerhouse: React.FC<CampusPowerhouseProps> = ({
 
       {/* Powerhouse Floating Nameplate */}
       {showLabel && (
-        <Html position={[0, 6.2, 0]} center distanceFactor={80} zIndexRange={[10, 0]}>
+        <SceneHtml position={[0, 6.2, 0]} center distanceFactor={80} zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={(e) => {
@@ -273,7 +286,7 @@ export const CampusPowerhouse: React.FC<CampusPowerhouseProps> = ({
           >
             ⚡ POWERHOUSE · {telemetry.totalCampusDemandKw} kW (SIMULATED)
           </button>
-        </Html>
+        </SceneHtml>
       )}
     </group>
   );

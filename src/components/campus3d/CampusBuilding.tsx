@@ -17,7 +17,7 @@ interface CampusBuildingProps {
 
 /**
  * Generates an extruded architectural Shape footprint (in XZ plane after -PI/2 X rotation)
- * matching each building's distinct real-world campus geometry.
+ * tailored to each official BMSIT&M building's real massing.
  */
 function createBuildingShape(spec: BuildingLayoutSpec): THREE.Shape {
   const s = new THREE.Shape();
@@ -26,9 +26,9 @@ function createBuildingShape(spec: BuildingLayoutSpec): THREE.Shape {
 
   switch (spec.footprintType) {
     case 'curved_arc': {
-      // CV Raman Block: elongated northern curved arc wing
+      // #3 Sir CV Raman Block: curved eastern wing
       const segments = 28;
-      const arcDepth = 3.4;
+      const arcDepth = 3.2;
       for (let i = 0; i <= segments; i++) {
         const t = i / segments;
         const x = -hw + t * spec.width;
@@ -47,7 +47,7 @@ function createBuildingShape(spec: BuildingLayoutSpec): THREE.Shape {
     }
 
     case 'courtyard_square': {
-      // BSN Block: square perimeter wing framing recessed central atrium
+      // #2 B S Narayan Block: rectangular perimeter framing central glazed courtyard atrium
       s.moveTo(-hw, -hd);
       s.lineTo(hw, -hd);
       s.lineTo(hw, hd);
@@ -65,42 +65,41 @@ function createBuildingShape(spec: BuildingLayoutSpec): THREE.Shape {
       return s;
     }
 
-    case 'multi_wing': {
-      // Academic Block: flagship western multi-wing irregular landmark
-      s.moveTo(-hw, -hd * 0.55);
-      s.lineTo(-hw * 0.25, -hd * 0.55);
-      s.lineTo(-hw * 0.25, -hd);
-      s.lineTo(hw * 0.45, -hd);
-      s.lineTo(hw * 0.45, -hd * 0.4);
-      s.lineTo(hw, -hd * 0.4);
-      s.lineTo(hw, hd * 0.45);
-      s.lineTo(hw * 0.3, hd * 0.45);
-      s.lineTo(hw * 0.3, hd);
-      s.lineTo(-hw * 0.55, hd);
-      s.lineTo(-hw * 0.55, hd * 0.35);
-      s.lineTo(-hw, hd * 0.35);
+    case 'crescent_academic': {
+      // #7 Sir M V Block: rectangular core with projecting south-facing semicircular crescent facade
+      const segs = 26;
+      s.moveTo(-hw, -hd);
+      s.lineTo(hw, -hd);
+      s.lineTo(hw, hd * 0.35);
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const x = hw - t * spec.width;
+        const z = hd * 0.35 + Math.sin(t * Math.PI) * (hd * 0.85);
+        s.lineTo(x, -z);
+      }
+      s.lineTo(-hw, -hd);
       s.closePath();
       return s;
     }
 
     case 'stepped_auditorium': {
-      // Silver Jubilee Block: distinct stepped auditorium/seminar footprint
+      // #6 Silver Jubilee Block: stepped northern symposium/gym massing
       s.moveTo(-hw, -hd);
-      s.lineTo(hw * 0.75, -hd);
-      s.lineTo(hw * 0.75, -hd * 0.15);
-      s.lineTo(hw, -hd * 0.15);
-      s.lineTo(hw, hd * 0.75);
-      s.lineTo(-hw * 0.2, hd * 0.75);
-      s.lineTo(-hw * 0.2, hd);
-      s.lineTo(-hw, hd);
+      s.lineTo(hw, -hd);
+      s.lineTo(hw, hd * 0.55);
+      s.lineTo(hw * 0.48, hd * 0.55);
+      s.lineTo(hw * 0.48, hd);
+      s.lineTo(-hw * 0.48, hd);
+      s.lineTo(-hw * 0.48, hd * 0.55);
+      s.lineTo(-hw, hd * 0.55);
       s.closePath();
       return s;
     }
 
-    case 'curved_ribbon': {
-      // Architecture Block: sweeping southern curved studio wing
-      const segments = 28;
-      const curveLift = 3.9;
+    case 'curved_unified_bmssa': {
+      // #8 Unified Curved BMSSA Block-2: inward-facing concave crescent opening East toward central campus
+      const segments = 32;
+      const curveLift = 3.8;
       for (let i = 0; i <= segments; i++) {
         const t = i / segments;
         const x = -hw + t * spec.width;
@@ -130,33 +129,32 @@ export const CampusBuilding: React.FC<CampusBuildingProps> = ({
   onHoverChange,
   onSelect,
 }) => {
-  // Memoize procedural architectural geometries once per building spec
   const geometries = useMemo(() => {
     const baseShape = createBuildingShape(spec);
 
     const bodyGeo = new THREE.ExtrudeGeometry(baseShape, {
       depth: spec.height,
       bevelEnabled: true,
-      bevelThickness: 0.18,
-      bevelSize: 0.14,
+      bevelThickness: 0.16,
+      bevelSize: 0.12,
       bevelSegments: 2,
     });
     bodyGeo.rotateX(-Math.PI / 2);
 
     const roofGeo = new THREE.ExtrudeGeometry(baseShape, {
-      depth: 0.55,
+      depth: 0.52,
       bevelEnabled: false,
     });
     roofGeo.rotateX(-Math.PI / 2);
 
     const slabGeo = new THREE.ExtrudeGeometry(baseShape, {
-      depth: 0.26,
+      depth: 0.25,
       bevelEnabled: false,
     });
     slabGeo.rotateX(-Math.PI / 2);
 
     const glassBandGeo = new THREE.ExtrudeGeometry(baseShape, {
-      depth: 1.35,
+      depth: 1.32,
       bevelEnabled: false,
     });
     glassBandGeo.rotateX(-Math.PI / 2);
@@ -165,7 +163,7 @@ export const CampusBuilding: React.FC<CampusBuildingProps> = ({
       depth: 0.42,
       bevelEnabled: true,
       bevelThickness: 0.08,
-      bevelSize: 0.55,
+      bevelSize: 0.52,
       bevelSegments: 1,
     });
     plinthGeo.rotateX(-Math.PI / 2);
@@ -244,12 +242,17 @@ export const CampusBuilding: React.FC<CampusBuildingProps> = ({
     return { bands, floorH };
   }, [spec.height, spec.floorsVisual]);
 
-  // Curved structural mullion placements along CV Raman / Architecture arcs
+  // Curved structural mullion fins along Sir CV Raman (#3) & Unified BMSSA Block-2 (#8)
   const curvedMullions = useMemo(() => {
-    if (spec.footprintType !== 'curved_arc' && spec.footprintType !== 'curved_ribbon') return [];
+    if (
+      spec.footprintType !== 'curved_arc' &&
+      spec.footprintType !== 'curved_unified_bmssa'
+    ) {
+      return [];
+    }
     const list: Array<{ x: number; zFront: number; zBack: number; rotY: number }> = [];
-    const count = 9;
-    const sign = spec.footprintType === 'curved_arc' ? -3.4 : 3.9;
+    const count = spec.footprintType === 'curved_unified_bmssa' ? 11 : 9;
+    const sign = spec.footprintType === 'curved_unified_bmssa' ? 3.8 : -3.2;
     for (let i = 1; i < count; i++) {
       const t = i / count;
       const x = -spec.width / 2 + t * spec.width;
@@ -273,7 +276,7 @@ export const CampusBuilding: React.FC<CampusBuildingProps> = ({
       onPointerOut={handlePointerOut}
       onClick={handleClick}
     >
-      {/* Terraced Stepped Concrete Plinth & Status Ring */}
+      {/* Stepped Concrete Plinth & Status Outline */}
       <mesh geometry={geometries.plinthGeo} position={[0, 0.02, 0]} receiveShadow>
         <meshStandardMaterial
           color={isSelected || isHovered || isHighlightedFeeder ? telemetry.statusColorHex : '#94a3b8'}
@@ -285,7 +288,7 @@ export const CampusBuilding: React.FC<CampusBuildingProps> = ({
         />
       </mesh>
 
-      {/* Main Extruded Concrete/Painted Core */}
+      {/* Main Architectural Core */}
       <mesh geometry={geometries.bodyGeo} position={[0, 0.4, 0]} castShadow receiveShadow>
         <meshStandardMaterial
           color={facadeColor}
@@ -296,22 +299,16 @@ export const CampusBuilding: React.FC<CampusBuildingProps> = ({
         />
       </mesh>
 
-      {/* Deep Recessed Blue-Tinted Glazing Curtain Bands + Projecting Concrete Floor Slabs */}
+      {/* Recessed Blue-Tinted Glazing Window Rows + Projecting Floor Slabs */}
       {floorBands.bands.map((baseY, idx) => (
         <group key={`fl-${idx}`}>
-          {/* Reflective Blue-Tinted Glazing Layer */}
           <mesh
             position={[0, baseY + 1.05, 0]}
             scale={[1.007, 1, 1.007]}
             geometry={geometries.glassBandGeo}
           >
-            <meshStandardMaterial
-              color="#1e3a5f"
-              roughness={0.18}
-              metalness={0.62}
-            />
+            <meshStandardMaterial color="#1e3a5f" roughness={0.18} metalness={0.62} />
           </mesh>
-          {/* Projecting Architectural Slab / Chhajja Sunshade Sill */}
           <mesh
             position={[0, baseY + 0.72, 0]}
             scale={[1.022, 1, 1.022]}
@@ -324,21 +321,29 @@ export const CampusBuilding: React.FC<CampusBuildingProps> = ({
         </group>
       ))}
 
-      {/* Curved Architectural Facade Fin Mullions (CV Raman & Architecture Blocks) */}
+      {/* Curved Architectural Facade Mullions & Columns */}
       {curvedMullions.map((m, idx) => (
         <group key={`mul-${idx}`}>
-          <mesh position={[m.x, spec.height * 0.5 + 0.4, m.zFront]} rotation={[0, m.rotY, 0]} castShadow>
-            <boxGeometry args={[0.42, spec.height, 0.45]} />
+          <mesh
+            position={[m.x, spec.height * 0.5 + 0.4, m.zFront]}
+            rotation={[0, m.rotY, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.38, spec.height, 0.42]} />
             <meshStandardMaterial color="#cbd5e1" roughness={0.65} />
           </mesh>
-          <mesh position={[m.x, spec.height * 0.5 + 0.4, m.zBack]} rotation={[0, m.rotY, 0]} castShadow>
-            <boxGeometry args={[0.42, spec.height, 0.45]} />
+          <mesh
+            position={[m.x, spec.height * 0.5 + 0.4, m.zBack]}
+            rotation={[0, m.rotY, 0]}
+            castShadow
+          >
+            <boxGeometry args={[0.38, spec.height, 0.42]} />
             <meshStandardMaterial color="#cbd5e1" roughness={0.65} />
           </mesh>
         </group>
       ))}
 
-      {/* Perimeter Rooftop Parapet & Coping */}
+      {/* Continuous Perimeter Roof Parapet */}
       <mesh
         geometry={geometries.roofGeo}
         position={[0, spec.height + 0.42, 0]}
@@ -356,125 +361,131 @@ export const CampusBuilding: React.FC<CampusBuildingProps> = ({
         />
       </mesh>
 
-      {/* Architectural Distinctive Details per Building */}
-      {spec.footprintType === 'multi_wing' && (
+      {/* #7 Sir M V Block (linked telemetry BLD-ACA): Crescent Colonnade Portico + Rooftop Utilities */}
+      {spec.footprintType === 'crescent_academic' && (
         <group>
-          {/* Flagship Double-Height Entrance Colonnade (Academic Block) */}
-          <mesh position={[0, 4.4, spec.depth * 0.48]} castShadow>
-            <boxGeometry args={[8.4, 0.5, 3.2]} />
-            <meshStandardMaterial color="#334155" roughness={0.5} />
+          <mesh position={[0, 4.6, spec.depth * 0.58]} castShadow>
+            <boxGeometry args={[10.8, 0.52, 2.8]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.5} />
           </mesh>
-          {[-3.2, 3.2].map((cx) => (
-            <mesh key={cx} position={[cx, 2.2, spec.depth * 0.54]} castShadow>
-              <cylinderGeometry args={[0.32, 0.36, 4.4, 12]} />
+          {[-4.2, -1.4, 1.4, 4.2].map((cx) => (
+            <mesh key={cx} position={[cx, 2.4, spec.depth * 0.66]} castShadow>
+              <cylinderGeometry args={[0.26, 0.3, 4.4, 10]} />
               <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
             </mesh>
           ))}
-          {/* Glazed Staircase Tower Projection */}
-          <mesh position={[-spec.width * 0.28, spec.height * 0.54, spec.depth * 0.35]} castShadow>
-            <boxGeometry args={[3.2, spec.height + 1.8, 2.8]} />
-            <meshStandardMaterial color="#1e3a5f" roughness={0.2} metalness={0.65} />
+          <mesh position={[0, spec.height + 1.15, -1]} castShadow>
+            <boxGeometry args={[12.8, 1.1, 4.2]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.62} />
           </mesh>
-          {/* Dual Rooftop Solar PV Arrays + Chiller Penthouse */}
-          <mesh position={[-4.5, spec.height + 1.45, -2.5]} rotation={[0.18, 0, 0]} castShadow>
-            <boxGeometry args={[7.5, 0.16, 4.2]} />
+          <mesh position={[-7.5, spec.height + 1.1, -1.2]} rotation={[0.18, 0, 0]} castShadow>
+            <boxGeometry args={[5.5, 0.14, 2.8]} />
             <meshStandardMaterial color="#172554" roughness={0.22} metalness={0.65} />
           </mesh>
-          <mesh position={[4.8, spec.height + 1.55, 1.2]} castShadow>
-            <boxGeometry args={[4.4, 1.6, 3.4]} />
-            <meshStandardMaterial color="#94a3b8" roughness={0.6} />
-          </mesh>
-          {/* Rooftop Overhead Water Storage Cylinders */}
-          {[-7.5, -6.1].map((wx) => (
-            <mesh key={wx} position={[wx, spec.height + 1.75, 2.4]} castShadow>
-              <cylinderGeometry args={[0.55, 0.55, 1.6, 12]} />
-              <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
-            </mesh>
-          ))}
         </group>
       )}
 
+      {/* #2 B S Narayan Block (BSN): Glazed Atrium, Green Terrace Strip + Both Road Entrances */}
       {spec.footprintType === 'courtyard_square' && (
         <group>
-          {/* Glazed Central Atrium Skylight Roof */}
-          <mesh position={[0, spec.height + 0.5, 0]} castShadow>
-            <boxGeometry args={[spec.width * 0.38, 1.1, spec.depth * 0.38]} />
+          <mesh position={[0, spec.height + 0.52, 0]} castShadow>
+            <boxGeometry args={[spec.width * 0.42, 0.9, spec.depth * 0.44]} />
             <meshStandardMaterial color="#38bdf8" roughness={0.18} metalness={0.55} />
           </mesh>
-          {/* Front Veranda Canopy & Staircore */}
-          <mesh position={[0, 2.8, spec.depth * 0.52]} castShadow>
-            <boxGeometry args={[6.4, 0.4, 2.2]} />
+          <mesh position={[0, spec.height + 0.58, spec.depth * 0.34]} receiveShadow>
+            <boxGeometry args={[spec.width * 0.52, 0.35, spec.depth * 0.18]} />
+            <meshStandardMaterial color="#4a935d" roughness={0.88} />
+          </mesh>
+          {/* Main Approach Canopy (West facing Boulevard) & East Service Entrance facing CV Raman */}
+          <mesh position={[-spec.width * 0.53, 2.9, 0]} castShadow>
+            <boxGeometry args={[2.4, 0.42, 7.0]} />
             <meshStandardMaterial color="#334155" roughness={0.55} />
           </mesh>
-          <mesh position={[spec.width * 0.48, spec.height * 0.52, -2]} castShadow>
-            <boxGeometry args={[1.6, spec.height + 0.8, 3.6]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
+          <mesh position={[spec.width * 0.53, 2.8, 0]} castShadow>
+            <boxGeometry args={[2.0, 0.38, 5.4]} />
+            <meshStandardMaterial color="#334155" roughness={0.55} />
           </mesh>
-          {/* Rooftop VRV HVAC Outdoor Condenser Rack */}
-          {[-4.8, -3.2, -1.6].map((vx) => (
-            <mesh key={vx} position={[vx, spec.height + 1.35, -spec.depth * 0.33]} castShadow>
-              <boxGeometry args={[1.1, 0.9, 1.0]} />
-              <meshStandardMaterial color="#64748b" roughness={0.5} metalness={0.35} />
-            </mesh>
-          ))}
+          <mesh position={[0, spec.height + 1.25, -spec.depth * 0.36]} castShadow>
+            <boxGeometry args={[4.4, 1.1, 2.2]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.55} />
+          </mesh>
         </group>
       )}
 
+      {/* #3 Sir CV Raman Block: Stepped Green South Terrace + Research Entrance Facing BSN Block */}
       {spec.footprintType === 'curved_arc' && (
         <group>
-          {/* Research Entrance Canopy */}
-          <mesh position={[0, 2.9, spec.depth * 0.42]} castShadow>
-            <boxGeometry args={[8.0, 0.4, 2.6]} />
+          <mesh position={[-spec.width * 0.34, spec.height + 0.56, 0]} receiveShadow>
+            <boxGeometry args={[spec.width * 0.26, 0.35, spec.depth - 1.2]} />
+            <meshStandardMaterial color="#4a935d" roughness={0.88} />
+          </mesh>
+          {/* Research Entrance Portico facing West toward B S Narayan Block across Road */}
+          <mesh position={[0, 3.0, -spec.depth * 0.54]} castShadow>
+            <boxGeometry args={[7.4, 0.42, 2.4]} />
             <meshStandardMaterial color="#334155" roughness={0.5} />
           </mesh>
-          {/* Laboratory Exhaust Stacks & Tilted Solar Wing */}
-          {[-11, -9, -7].map((sx) => (
-            <mesh key={sx} position={[sx, spec.height + 1.9, -2.5]} castShadow>
-              <cylinderGeometry args={[0.35, 0.42, 2.2, 10]} />
+          {[-4, -2, 0].map((sx) => (
+            <mesh key={sx} position={[sx, spec.height + 1.65, -2.0]} castShadow>
+              <cylinderGeometry args={[0.3, 0.36, 1.9, 10]} />
               <meshStandardMaterial color="#94a3b8" roughness={0.45} metalness={0.4} />
             </mesh>
           ))}
-          <mesh position={[6.5, spec.height + 1.25, -2.4]} rotation={[0.2, 0, 0]} castShadow>
-            <boxGeometry args={[11, 0.16, 3.4]} />
+          <mesh position={[5.2, spec.height + 1.15, -1.6]} rotation={[0.2, 0, 0]} castShadow>
+            <boxGeometry args={[8.5, 0.16, 3.2]} />
             <meshStandardMaterial color="#1e3a8a" roughness={0.25} metalness={0.6} />
           </mesh>
         </group>
       )}
 
+      {/* #6 Silver Jubilee Block: Raised Auditorium Core */}
       {spec.footprintType === 'stepped_auditorium' && (
         <group>
-          {/* Raised Vaulted Auditorium Acoustic Shell */}
-          <mesh position={[-1.4, spec.height + 1.85, -1.2]} castShadow>
-            <boxGeometry args={[9.2, 2.4, 9.6]} />
+          <mesh position={[0, spec.height + 1.65, -0.8]} castShadow>
+            <boxGeometry args={[10.5, 2.2, 6.2]} />
             <meshStandardMaterial color="#475569" roughness={0.6} />
           </mesh>
-          {/* Clerestory Ribbon & Entrance Awning */}
-          <mesh position={[0, 2.7, spec.depth * 0.48]} castShadow>
-            <boxGeometry args={[5.8, 0.38, 2.2]} />
+          <mesh position={[0, 2.8, spec.depth * 0.5]} castShadow>
+            <boxGeometry args={[6.2, 0.38, 2.2]} />
             <meshStandardMaterial color="#0f172a" roughness={0.45} />
           </mesh>
         </group>
       )}
 
-      {spec.footprintType === 'curved_ribbon' && (
+      {/* #8 Unified Curved BMSSA Block-2: Inward-Facing Concave Crescent Wing */}
+      {spec.footprintType === 'curved_unified_bmssa' && (
         <group>
-          {/* Iconic Sawtooth North-Lit Studio Skylights */}
-          {[-9, -3, 3, 9].map((kx) => (
-            <mesh
-              key={kx}
-              position={[kx, spec.height + 1.45, Math.sin(((kx + 15) / 30) * Math.PI) * -2.8]}
-              rotation={[0.38, 0, 0]}
-              castShadow
-            >
-              <boxGeometry args={[4.4, 1.35, 3.4]} />
-              <meshStandardMaterial color="#bae6fd" roughness={0.2} metalness={0.5} />
+          {/* Curved Studio Skylight Clerestory Boxes Aligned Along Inward Crescent Spine */}
+          {[-0.3, -0.1, 0.1, 0.3].map((frac) => {
+            const zSpine = Math.sin((frac + 0.5) * Math.PI) * 3.8;
+            const slope = (Math.PI / spec.width) * Math.cos((frac + 0.5) * Math.PI) * 3.8;
+            return (
+              <mesh
+                key={frac}
+                position={[frac * spec.width, spec.height + 1.15, zSpine]}
+                rotation={[0.25, -Math.atan(slope), 0]}
+                castShadow
+              >
+                <boxGeometry args={[4.2, 1.0, 3.0]} />
+                <meshStandardMaterial color="#bae6fd" roughness={0.2} metalness={0.5} />
+              </mesh>
+            );
+          })}
+          {/* Green Studio Terrace Section along South Wing Arm */}
+          <mesh position={[-spec.width * 0.32, spec.height + 0.58, 2.0]} receiveShadow>
+            <boxGeometry args={[spec.width * 0.24, 0.35, spec.depth - 1.8]} />
+            <meshStandardMaterial color="#4d9b58" roughness={0.88} />
+          </mesh>
+          {/* Main Entrance Colonnade Canopy Inside Concave Forecourt (Facing East toward Campus Road) */}
+          <mesh position={[0, 3.2, -2.0]} castShadow>
+            <boxGeometry args={[8.4, 0.45, 3.2]} />
+            <meshStandardMaterial color="#334155" roughness={0.5} />
+          </mesh>
+          {[-3.0, 3.0].map((cx) => (
+            <mesh key={cx} position={[cx, 1.7, -3.1]} castShadow>
+              <cylinderGeometry args={[0.26, 0.3, 3.2, 10]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
             </mesh>
           ))}
-          {/* Studio Workshop Awning */}
-          <mesh position={[0, 2.6, spec.depth * 0.52]} castShadow>
-            <boxGeometry args={[7.2, 0.36, 2.3]} />
-            <meshStandardMaterial color="#334155" roughness={0.55} />
-          </mesh>
         </group>
       )}
     </group>

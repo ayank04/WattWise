@@ -1,5 +1,5 @@
 import React from 'react';
-import { Html } from '@react-three/drei';
+import { SceneHtml } from './SceneHtml';
 import type { BuildingLayoutSpec } from '../../data/campusLayout';
 import type { BuildingLiveTelemetry } from './campusStatusUtils';
 
@@ -26,7 +26,7 @@ export const CampusLabels: React.FC<CampusLabelsProps> = ({
         const tel = telemetryMap.get(spec.buildingId);
         const isSel = selectedBuildingId === spec.buildingId;
         return (
-          <Html
+          <SceneHtml
             key={`label-${spec.buildingId}`}
             position={[spec.x, spec.height + 1.8, spec.z + spec.depth * 0.45]}
             center
@@ -45,7 +45,7 @@ export const CampusLabels: React.FC<CampusLabelsProps> = ({
               {spec.shortLabel}
               {tel ? ` · ${tel.currentDemandKw} kW` : ''}
             </button>
-          </Html>
+          </SceneHtml>
         );
       })}
     </group>

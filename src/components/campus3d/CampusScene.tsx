@@ -5,6 +5,8 @@ import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
   CAMPUS_BUILDINGS_LAYOUT,
+  CAMPUS_LANDMARKS,
+  CAMPUS_ZONES,
   DEFAULT_CAMERA_POSITION,
   DEFAULT_CAMERA_TARGET,
 } from '../../data/campusLayout';
@@ -17,11 +19,13 @@ import { CampusTerrain } from './CampusTerrain';
 import { CampusTrees } from './CampusTrees';
 import { CampusEnvironmentProps } from './CampusEnvironmentProps';
 import { CampusBuilding } from './CampusBuilding';
+import { CampusLandmarkBuilding } from './CampusLandmarkBuilding';
 import { CampusLabels } from './CampusLabels';
 import { BuildingStatusMarker } from './BuildingStatusMarker';
 import { CampusPowerhouse } from './CampusPowerhouse';
 import { CampusPowerNetwork } from './CampusPowerNetwork';
 import { CampusMeterCabinet } from './CampusMeterCabinet';
+import { SceneHtml } from './SceneHtml';
 import { useTheme } from '../../store/ThemeContext';
 
 export interface CameraTransitionGoal {
@@ -37,6 +41,8 @@ interface CampusSceneProps {
   layers: CampusLayersState;
   hoveredBuildingId: string | null;
   selectedBuildingId: string | null;
+  hoveredLandmarkId: string | null;
+  selectedLandmarkId: string | null;
   hoveredMeterId: string | null;
   selectedMeterId: string | null;
   hoveredPowerhouse: boolean;
@@ -44,6 +50,8 @@ interface CampusSceneProps {
   highlightedFeederId: string | null;
   onHoverChange: (buildingId: string | null) => void;
   onSelectBuilding: (buildingId: string) => void;
+  onHoverLandmarkChange: (landmarkId: string | null) => void;
+  onSelectLandmark: (landmarkId: string) => void;
   onHoverMeterChange: (meterId: string | null) => void;
   onSelectMeter: (meterId: string) => void;
   onHoverPowerhouseChange: (hovered: boolean) => void;
@@ -73,7 +81,7 @@ const CameraRig: React.FC<{
       offset.multiplyScalar(goal.zoomFactor);
       const dist = offset.length();
       if (dist < 16) offset.setLength(16);
-      if (dist > 140) offset.setLength(140);
+      if (dist > 215) offset.setLength(215);
       goalPosVec.current.copy(target).add(offset);
       goalTargetVec.current.copy(target);
     } else {
@@ -109,6 +117,8 @@ export const CampusScene: React.FC<CampusSceneProps> = ({
   layers,
   hoveredBuildingId,
   selectedBuildingId,
+  hoveredLandmarkId,
+  selectedLandmarkId,
   hoveredMeterId,
   selectedMeterId,
   hoveredPowerhouse,
@@ -116,6 +126,8 @@ export const CampusScene: React.FC<CampusSceneProps> = ({
   highlightedFeederId,
   onHoverChange,
   onSelectBuilding,
+  onHoverLandmarkChange,
+  onSelectLandmark,
   onHoverMeterChange,
   onSelectMeter,
   onHoverPowerhouseChange,
@@ -136,25 +148,25 @@ export const CampusScene: React.FC<CampusSceneProps> = ({
   return (
     <>
       <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, 118, 225]} />
+      <fog attach="fog" args={[skyColor, 175, 330]} />
 
       {/* Natural Architectural Lighting */}
-      <ambientLight intensity={0.75} color="#f8fafc" />
-      <hemisphereLight args={['#e0f2fe', '#94a3b8', 0.45]} />
+      <ambientLight intensity={isDark ? 0.65 : 0.78} color="#f8fafc" />
+      <hemisphereLight args={[isDark ? '#64748b' : '#e0f2fe', '#94a3b8', isDark ? 0.35 : 0.48]} />
       <directionalLight
-        position={[46, 72, 42]}
-        intensity={1.38}
+        position={[54, 86, 52]}
+        intensity={isDark ? 1.15 : 1.45}
         color="#fffbeb"
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
         shadow-camera-near={10}
-        shadow-camera-far={175}
-        shadow-camera-left={-70}
-        shadow-camera-right={70}
-        shadow-camera-top={65}
-        shadow-camera-bottom={-65}
-        shadow-bias={-0.0005}
+        shadow-camera-far={220}
+        shadow-camera-left={-85}
+        shadow-camera-right={85}
+        shadow-camera-top={75}
+        shadow-camera-bottom={-75}
+        shadow-bias={-0.0004}
       />
 
       <OrbitControls
@@ -163,7 +175,7 @@ export const CampusScene: React.FC<CampusSceneProps> = ({
         enableDamping
         dampingFactor={0.08}
         minDistance={16}
-        maxDistance={140}
+        maxDistance={215}
         maxPolarAngle={Math.PI / 2 - 0.06}
         target={DEFAULT_CAMERA_TARGET}
         onStart={() => {
@@ -190,7 +202,7 @@ export const CampusScene: React.FC<CampusSceneProps> = ({
       {/* Central WattWise Campus Powerhouse Substation */}
       <CampusPowerhouse
         telemetry={powerhouseTelemetry}
-        showLabel={layers.labels || layers.powerInfrastructure || layers.powerFlow}
+        showLabel={layers.labels || layers.powerInfrastructure || layers.powerFlow || selectedPowerhouse || hoveredPowerhouse}
         isHovered={hoveredPowerhouse}
         isSelected={selectedPowerhouse}
         onHoverChange={onHoverPowerhouseChange}
@@ -212,7 +224,11 @@ export const CampusScene: React.FC<CampusSceneProps> = ({
           key={feeder.spec.buildingMeterId}
           feeder={feeder}
           showBadge={
-            layers.powerInfrastructure || layers.gatewayConnectivity || layers.powerFlow
+            layers.gatewayConnectivity ||
+            hoveredMeterId === feeder.spec.buildingMeterId ||
+            selectedMeterId === feeder.spec.buildingMeterId ||
+            selectedBuildingId === feeder.spec.destinationBuildingId ||
+            selectedPowerhouse
           }
           isHovered={hoveredMeterId === feeder.spec.buildingMeterId}
           isSelected={selectedMeterId === feeder.spec.buildingMeterId}
@@ -246,6 +262,35 @@ export const CampusScene: React.FC<CampusSceneProps> = ({
           </React.Fragment>
         );
       })}
+
+      {/* Official BMSIT&M Campus Landmarks (Label shown on hover/select or Normal Campus view to avoid overlap) */}
+      {CAMPUS_LANDMARKS.map((lm) => (
+        <CampusLandmarkBuilding
+          key={lm.landmarkId}
+          spec={lm}
+          showLabel={
+            hoveredLandmarkId === lm.landmarkId ||
+            selectedLandmarkId === lm.landmarkId ||
+            (layers.labels && !layers.powerFlow)
+          }
+          isHovered={hoveredLandmarkId === lm.landmarkId}
+          isSelected={selectedLandmarkId === lm.landmarkId}
+          onHoverChange={onHoverLandmarkChange}
+          onSelect={onSelectLandmark}
+        />
+      ))}
+
+      {/* Subtle Activity Zone Badges (Shown in clean architectural view when overlays are off) */}
+      {layers.labels &&
+        !layers.powerFlow &&
+        !layers.gatewayConnectivity &&
+        CAMPUS_ZONES.filter((z) => typeof z.mapNumber === 'number').map((zone) => (
+          <SceneHtml key={`zbadge-${zone.id}`} position={[zone.x, 1.4, zone.z]} center>
+            <span className="rounded border border-slate-300/80 bg-white/85 px-1.5 py-0.5 text-[9px] font-medium text-slate-700 shadow-2xs whitespace-nowrap backdrop-blur-xs">
+              {zone.label}
+            </span>
+          </SceneHtml>
+        ))}
 
       {/* Floating Building Labels */}
       <CampusLabels

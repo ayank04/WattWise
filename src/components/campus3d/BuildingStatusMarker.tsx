@@ -1,5 +1,5 @@
 import React from 'react';
-import { Html } from '@react-three/drei';
+import { SceneHtml } from './SceneHtml';
 import type { BuildingLayoutSpec } from '../../data/campusLayout';
 import type { BuildingLiveTelemetry, CampusLayersState } from './campusStatusUtils';
 
@@ -44,7 +44,7 @@ export const BuildingStatusMarker: React.FC<BuildingStatusMarkerProps> = ({
       )}
 
       {/* Compact Floating HTML Status / Gateway Badge */}
-      <Html center distanceFactor={68} zIndexRange={[10, 0]}>
+      <SceneHtml center distanceFactor={68} zIndexRange={[10, 0]}>
         <div className="pointer-events-auto flex flex-col items-center gap-1 select-none">
           {showAnomaly && (
             <button
@@ -76,7 +76,7 @@ export const BuildingStatusMarker: React.FC<BuildingStatusMarkerProps> = ({
             </span>
           )}
         </div>
-      </Html>
+      </SceneHtml>
     </group>
   );
 };

@@ -26,8 +26,14 @@ export const Tooltip: React.FC<TooltipProps> = ({
       className="relative inline-flex items-center"
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
-      onFocus={() => setVisible(true)}
+      onFocus={(e) => {
+        const target = e.target as HTMLElement | null;
+        if (target?.matches?.(':focus-visible')) {
+          setVisible(true);
+        }
+      }}
       onBlur={() => setVisible(false)}
+      onClick={() => setVisible(false)}
     >
       {children}
       {visible && (

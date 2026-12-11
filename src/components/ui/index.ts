@@ -5,3 +5,4 @@ export { Modal } from './Modal';
 export { Tooltip, HelpTip } from './Tooltip';
 export { Tabs, type TabOption } from './Tabs';
 export { LoadingIndicator } from './LoadingState';
+export { DisclosureSection } from './DisclosureSection';

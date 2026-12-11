@@ -267,69 +267,79 @@ export const CampusExplorerPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Building Key Metrics + Trend Chart */}
+        {/* Selected Building Concise Metrics + Trend Chart */}
         <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-4">
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-md border border-[#E4E9ED] bg-[#F8FAFB] p-3">
-                <div className="text-slate-500">7d Consumption</div>
-                <div className="mt-1 font-mono text-base font-bold text-[#17263D]">
+              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/60 p-3">
+                <div className="text-slate-500 dark:text-slate-400">7d Consumption</div>
+                <div className="mt-1 font-mono text-base font-bold text-[#17263D] dark:text-slate-100">
                   {activeBuildingStat?.totalKwh.toLocaleString()} kWh
                 </div>
               </div>
-              <div className="rounded-md border border-[#E4E9ED] bg-[#F8FAFB] p-3">
-                <div className="text-slate-500">Current / Peak</div>
-                <div className="mt-1 font-mono text-base font-bold text-[#087F78]">
+              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/60 p-3">
+                <div className="text-slate-500 dark:text-slate-400">Current / Peak</div>
+                <div className="mt-1 font-mono text-base font-bold text-[#087F78] dark:text-teal-400">
                   {activeBuildingStat?.currentKw} / {activeBuildingStat?.peakKw} kW
                 </div>
               </div>
             </div>
 
-            <div className="rounded-md border border-[#E4E9ED] bg-[#F8FAFB] p-3 text-xs">
+            <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/60 p-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
                   <Radio className="h-3.5 w-3.5" /> {buildingGateway?.deviceIdentity}
                 </span>
                 <HealthBadge status={buildingGateway?.heartbeatStatus ?? 'Online'} />
               </div>
-              <div className="mt-1.5 text-[11px] text-slate-500">
-                Operating Hours: <strong className="font-mono">{activeBuilding.operatingHours}</strong>
+              <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Operating Hours: <strong className="font-mono">{activeBuilding.operatingHours}</strong> ·{' '}
+                {buildingCircuits.length} connected areas · {buildingMeters.length} meters
               </div>
-            </div>
-
-            <div className="space-y-1.5">
-              {buildingMeters.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between rounded-md border border-[#E4E9ED] px-3 py-2 text-xs"
-                >
-                  <div>
-                    <div className="inline-flex items-center gap-1 font-mono font-semibold text-[#17263D]">
-                      <Cpu className="h-3 w-3 text-slate-500" /> {m.id}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {m.kind} · Modbus #{m.modbusAddress}
-                    </div>
-                  </div>
-                  <HealthBadge status={m.healthStatus} />
-                </div>
-              ))}
             </div>
           </div>
 
-          <div className="rounded-md border border-[#E4E9ED] bg-[#F8FAFB] p-4 lg:col-span-8">
+          <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/60 p-4 lg:col-span-8">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 7-Day Building Energy Trend (Observed vs Expected Energy Use)
               </h3>
               <DataStatusBadge status="SIMULATED" />
             </div>
-            <EChartsWrapper option={buildingTrendOption} height={235} />
+            <EChartsWrapper option={buildingTrendOption} height={220} />
           </div>
+        </div>
+      </div>
+
+      {/* Technical Meter & Floor -> Area -> Circuit -> Channel Hierarchy (Progressive Disclosure) */}
+      <DisclosureSection
+        title={`${activeBuilding.name} — Meter Hardware & Circuit Hierarchy`}
+        subtitle="Expand to inspect Modbus meter endpoints, floor distribution, area CT channels, and baseline rates."
+        badge={`${buildingMeters.length} Meters · ${buildingCircuits.length} Areas`}
+        toggleLabel={{ closed: 'Show Hierarchy & Meters', open: 'Hide Hierarchy' }}
+        defaultOpen={false}
+      >
+        <div className="mb-4 grid grid-cols-1 gap-2.5 md:grid-cols-3">
+          {buildingMeters.map((m) => (
+            <div
+              key={m.id}
+              className="flex items-center justify-between rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 px-3 py-2 text-xs"
+            >
+              <div>
+                <div className="inline-flex items-center gap-1 font-mono font-semibold text-[#17263D] dark:text-slate-100">
+                  <Cpu className="h-3 w-3 text-slate-500" /> {m.id}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {m.kind} · Modbus #{m.modbusAddress}
+                </div>
+              </div>
+              <HealthBadge status={m.healthStatus} />
+            </div>
+          ))}
         </div>
 
         {/* Floor -> Area -> Circuit -> Channel -> Latest Reading tree */}
-        <div className="mt-6 space-y-4">
+        <div className="space-y-4">
           {buildingFloors.map((fl) => {
             const flCircuits = buildingCircuits.filter((c) => c.floorId === fl.id);
             const flAreas = buildingAreas.filter((a) => a.floorId === fl.id);
@@ -416,7 +426,7 @@ export const CampusExplorerPage: React.FC = () => {
             );
           })}
         </div>
-      </div>
+      </DisclosureSection>
 
       {/* Logical Block Schematic (Progressive Disclosure) */}
       <DisclosureSection
@@ -479,8 +489,8 @@ export const CampusExplorerPage: React.FC = () => {
                     width={w}
                     height={h}
                     rx="8"
-                    fill={isSelected ? '#f0fdfa' : '#ffffff'}
-                    stroke={isSelected ? '#087F78' : bAnomalies > 0 ? '#ea580c' : '#cbd5e1'}
+                    fill={isSelected ? 'var(--ww-surface-elevated)' : 'var(--ww-surface)'}
+                    stroke={isSelected ? 'var(--ww-accent)' : bAnomalies > 0 ? '#ea580c' : 'var(--ww-border-strong)'}
                     strokeWidth={isSelected ? 2.5 : 1.5}
                   />
                   <circle
@@ -495,16 +505,16 @@ export const CampusExplorerPage: React.FC = () => {
                           : '#d97706'
                     }
                   />
-                  <text x={x + 14} y={y + 24} fontSize="13" fontWeight="700" fill="#17263D">
+                  <text x={x + 14} y={y + 24} fontSize="13" fontWeight="700" fill="var(--ww-text-primary)">
                     {b.name}
                   </text>
-                  <text x={x + 14} y={y + 42} fontSize="10" fontFamily="monospace" fill="#475569">
+                  <text x={x + 14} y={y + 42} fontSize="10" fontFamily="monospace" fill="var(--ww-text-secondary)">
                     Main: {b.mainMeterId}
                   </text>
-                  <text x={x + 14} y={y + 66} fontSize="12" fontWeight="600" fill="#087F78">
+                  <text x={x + 14} y={y + 66} fontSize="12" fontWeight="600" fill="var(--ww-accent)">
                     {stat?.totalKwh.toLocaleString() ?? 0} kWh · {stat?.currentKw ?? 0} kW
                   </text>
-                  <text x={x + 14} y={y + 88} fontSize="10" fill="#64748b">
+                  <text x={x + 14} y={y + 88} fontSize="10" fill="var(--ww-text-muted)">
                     4 Circuits · {b.floorCount} Floors
                   </text>
                   {bAnomalies > 0 && (

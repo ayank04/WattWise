@@ -1,5 +1,5 @@
-import React from 'react';
-import { Layers, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, Layers, SlidersHorizontal } from 'lucide-react';
 import type { CampusLayersState, CampusVisualMode } from './campusStatusUtils';
 
 interface CampusLayersProps {
@@ -19,13 +19,13 @@ const MODE_PRESETS: Array<{ id: CampusVisualMode; label: string }> = [
 ];
 
 const LAYER_OPTIONS: Array<{ key: keyof CampusLayersState; label: string }> = [
-  { key: 'labels', label: 'Labels' },
+  { key: 'labels', label: 'Building Labels' },
   { key: 'powerInfrastructure', label: 'Underground Feeders' },
   { key: 'powerFlow', label: 'Flow Pulses' },
-  { key: 'anomalies', label: 'Anomalies' },
-  { key: 'energyIntensity', label: 'Intensity' },
-  { key: 'gatewayConnectivity', label: 'Meters/Gateways' },
-  { key: 'landscape', label: 'Landscape' },
+  { key: 'anomalies', label: 'Anomaly Markers' },
+  { key: 'energyIntensity', label: 'Energy Intensity' },
+  { key: 'gatewayConnectivity', label: 'All Meter Badges' },
+  { key: 'landscape', label: 'Campus Landscape' },
 ];
 
 export const CampusLayers: React.FC<CampusLayersProps> = ({
@@ -34,109 +34,109 @@ export const CampusLayers: React.FC<CampusLayersProps> = ({
   onSelectMode,
   onToggle,
 }) => {
-  return (
-    <div className="flex flex-col gap-1.5">
-      {/* Visualization Mode Presets & Fine-Grained Toggles */}
-      <div className="rounded-lg border border-[#E4E9ED] bg-white/95 p-2 shadow-sm backdrop-blur">
-        <div className="mb-1.5 flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#087F78]">
-            <Zap className="h-3 w-3" /> Modes:
-          </span>
-          {MODE_PRESETS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => onSelectMode(m.id)}
-              aria-pressed={activeMode === m.id}
-              className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                activeMode === m.id
-                  ? 'bg-[#087F78] text-white'
-                  : 'border border-[#E4E9ED] bg-[#F5F7F8] text-[#17263D] hover:bg-slate-100'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+  const [expanded, setExpanded] = useState(false);
 
-        <div className="flex items-center gap-1.5 overflow-x-auto border-t border-[#E4E9ED] pt-1.5 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          <span className="hidden shrink-0 items-center gap-1 text-[10px] font-semibold uppercase text-slate-500 md:inline-flex">
-            <Layers className="h-3 w-3" /> Layers:
-          </span>
-          {LAYER_OPTIONS.map((opt) => {
-            const active = layers[opt.key];
-            return (
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      {/* Collapsible Advanced Modes & Layer Controls Panel */}
+      {expanded && (
+        <div className="w-full max-w-2xl rounded-lg border border-[#E4E9ED] dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-md backdrop-blur">
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#087F78] dark:text-teal-400 mr-1">
+              <SlidersHorizontal className="h-3 w-3" /> Modes:
+            </span>
+            {MODE_PRESETS.map((m) => (
               <button
-                key={opt.key}
+                key={m.id}
                 type="button"
-                onClick={() => onToggle(opt.key)}
-                aria-pressed={active}
-                className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#17263D] text-white'
-                    : 'border border-[#E4E9ED] bg-[#F5F7F8] text-slate-600 hover:bg-slate-100'
+                onClick={() => onSelectMode(m.id)}
+                aria-pressed={activeMode === m.id}
+                className={`rounded px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                  activeMode === m.id
+                    ? 'bg-[#087F78] text-white'
+                    : 'border border-[#E4E9ED] dark:border-slate-700 bg-[#F5F7F8] dark:bg-slate-800 text-[#17263D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
-                {opt.label}
+                {m.label}
               </button>
-            );
-          })}
-        </div>
-      </div>
+            ))}
+          </div>
 
-      {/* Dynamic Legend */}
-      <div className="hidden rounded-lg border border-[#E4E9ED] bg-white/95 px-2.5 py-1.5 text-[10px] shadow-sm backdrop-blur sm:block">
-        {layers.powerInfrastructure || layers.powerFlow ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold uppercase text-slate-500">SIMULATED POWER FLOW:</span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" /> Normal Feeder
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E4E9ED] dark:border-slate-800 pt-2">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 mr-1">
+              <Layers className="h-3 w-3" /> Layers:
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Elevated Load
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> High Anomaly
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-500" /> Meter Offline (Flow Stopped)
-            </span>
+            {LAYER_OPTIONS.map((opt) => {
+              const active = layers[opt.key];
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => onToggle(opt.key)}
+                  aria-pressed={active}
+                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                    active
+                      ? 'bg-[#17263D] dark:bg-teal-700 text-white'
+                      : 'border border-[#E4E9ED] dark:border-slate-700 bg-[#F5F7F8] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
-        ) : layers.energyIntensity ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold uppercase text-slate-500">
-              Energy Intensity (kWh/m²):
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-teal-600" /> &lt;0.45
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-yellow-500" /> 0.45–0.64
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-orange-500" /> 0.65–0.84
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-xs bg-red-600" /> &ge;0.85
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold uppercase text-slate-500">Building &amp; Meter Health:</span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Critical/High
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-orange-500" /> Medium/Warning
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-teal-600" /> Healthy
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-500" /> Offline/No Data
-            </span>
-          </div>
-        )}
+        </div>
+      )}
+
+      {/* Compact Single-Row HUD Bar: Collapsible Layers Toggle + Mode Select + Concise Legend */}
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E4E9ED] dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 px-2.5 py-1.5 text-[10px] shadow-sm backdrop-blur">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="inline-flex items-center gap-1.5 rounded border border-[#E4E9ED] dark:border-slate-700 bg-[#F5F7F8] dark:bg-slate-800 px-2 py-1 text-[11px] font-semibold text-[#17263D] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700"
+        >
+          <Layers className="h-3 w-3 text-[#087F78] dark:text-teal-400" />
+          Layers
+          {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}
+        </button>
+
+        <select
+          value={activeMode}
+          onChange={(e) => onSelectMode(e.target.value as CampusVisualMode)}
+          aria-label="3D Visualization Mode"
+          className="rounded border border-[#E4E9ED] dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] font-medium text-[#17263D] dark:text-slate-100"
+        >
+          {MODE_PRESETS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+
+        <div className="hidden items-center gap-2.5 border-l border-[#E4E9ED] dark:border-slate-700 pl-2.5 text-slate-600 dark:text-slate-300 sm:flex">
+          {layers.energyIntensity ? (
+            <>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-xs bg-teal-600" /> &lt;0.45</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-xs bg-yellow-500" /> 0.45–0.64</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-xs bg-orange-500" /> 0.65–0.84</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-xs bg-red-600" /> &ge;0.85 kWh/m²</span>
+            </>
+          ) : layers.powerInfrastructure || layers.powerFlow ? (
+            <>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-cyan-500" /> Normal</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" /> Elevated</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-500" /> High Alert</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-500" /> Offline</span>
+            </>
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-teal-600" /> Healthy</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-orange-500" /> Warning</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-600" /> Critical</span>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

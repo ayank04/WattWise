@@ -44,7 +44,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="ww-page-title">{title}</h1>
           {helpText && <HelpTip text={helpText} side="bottom" />}
-          <DataStatusBadge status={status} labelSuffix={statusSuffix} size="sm" />
+          <DataStatusBadge status={status} labelSuffix={statusSuffix} size="xs" />
         </div>
         <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed">{description}</p>
       </div>

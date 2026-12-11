@@ -34,7 +34,7 @@ export const CampusPowerhousePanel: React.FC<CampusPowerhousePanelProps> = ({
 
   return (
     <aside
-      className="flex h-full w-full flex-col rounded-xl border border-[#E4E9ED] bg-white shadow-sm lg:w-[360px] shrink-0"
+      className="flex h-full w-full flex-col rounded-xl border border-[#E4E9ED] bg-white shadow-sm lg:w-[320px] xl:w-[356px] shrink-0"
       aria-label="WattWise Campus Powerhouse Panel"
     >
       {/* Header */}
@@ -151,7 +151,7 @@ export const CampusPowerhousePanel: React.FC<CampusPowerhousePanelProps> = ({
                   onClick={() => onSelectFeederRow(f)}
                   className={`w-full rounded-md border p-2.5 text-left transition ${
                     isHi
-                      ? 'border-cyan-600 bg-sky-50/70 ring-1 ring-cyan-500/40'
+                      ? 'border-cyan-600 bg-sky-50/80 ring-1 ring-cyan-500/40 dark:border-cyan-400 dark:!bg-cyan-950/70'
                       : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100'
                   }`}
                 >

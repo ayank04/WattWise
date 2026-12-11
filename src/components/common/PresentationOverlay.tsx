@@ -8,7 +8,6 @@ import {
   Play,
   Presentation,
   RotateCcw,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useWattWise } from '../../store/WattWiseContext';
@@ -18,8 +17,6 @@ interface WalkthroughStep {
   title: string;
   headline: string;
   narrative: string;
-  annotation: string;
-  focusBadge: string;
   getRoute: (acaAnomalyId?: string) => string;
   buildingScope: string;
   openPassportId?: string;
@@ -28,148 +25,85 @@ interface WalkthroughStep {
 const WALKTHROUGH_STEPS: WalkthroughStep[] = [
   {
     number: 1,
-    title: 'WattWise Demo Campus Overview',
-    headline: 'Five-Building Campus Energy & Waste Intelligence',
+    title: 'Campus Overview',
+    headline: 'WattWise Demo Campus — Five-Building Executive Summary',
     narrative:
-      'Welcome to WattWise Demo Campus uniting Academic Block, BSN Block, CV Raman Block, Architecture Block, and Silver Jubilee Block across 20 submeter channels and 7 days of 15-minute telemetry.',
-    annotation:
-      'All metrics, schedules, financial figures, and explanations remain strictly SIMULATED for hackathon demonstration.',
-    focusBadge: 'Campus Overview · 5 Buildings · 20 Circuits · 13,440 Intervals',
+      'See total campus consumption, current demand, open issues, and identified savings across all five blocks in five seconds.',
     getRoute: () => '/',
     buildingScope: 'ALL',
   },
   {
     number: 2,
-    title: 'Interactive 3D Campus Explorer',
-    headline: 'Spatial Digital Twin of the 5-Building Campus',
+    title: '3D Campus Explorer',
+    headline: 'Spatial Digital Twin & Central Powerhouse Network',
     narrative:
-      'Launch the WebGL 3D Campus Explorer mapped cleanly onto the campus spatial geometry, displaying real-time status markers, energy intensity, and anomaly alerts across every block.',
-    annotation:
-      'No generic placeholder assets — every building geometry joins directly onto shared buildingId telemetry.',
-    focusBadge: '3D Digital Twin · All 5 Campus Blocks',
+      'Explore the 3D campus digital twin with building telemetry joins, demand-reactive underground feeders, and Powerhouse monitoring.',
     getRoute: () => '/explorer',
     buildingScope: 'ALL',
   },
   {
     number: 3,
-    title: 'Focus on Academic Block',
-    headline: 'Drill into Academic Block Hierarchy & Metering',
+    title: 'Energy Monitoring',
+    headline: 'Academic Block Demand vs Scheduled Expectation',
     narrative:
-      'Focus directly on Academic Block (Main Meter MTR-ACA-MAIN, 3 floors, 4 monitored submeter channels) to inspect circuit-level power profiles including Classroom lighting (CIR-ACA-01).',
-    annotation:
-      'Campus → Building → Floor → Area → Circuit → Meter Channel → Interval Reading.',
-    focusBadge: 'Academic Block · MTR-ACA-MAIN · CH-ACA-01',
-    getRoute: () => '/explorer',
+      'Compare live 15-minute observed load against scheduled Expected Energy Use across Academic Block circuits.',
+    getRoute: () => '/monitoring',
     buildingScope: 'BLD-ACA',
   },
   {
     number: 4,
-    title: 'Classroom After-Hours Anomaly',
-    headline: 'Deterministic After-Hours Persistence Detection',
+    title: 'Anomaly Detection',
+    headline: '1.8 kW Observed vs 0.3 kW Baseline (4 Hours Unscheduled)',
     narrative:
-      'In the Anomaly Investigation Console, inspect the Academic Block Classroom lighting incident flagged after scheduled classes ended with zero approved evening override.',
-    annotation:
-      'Every anomaly maintains full telemetry evidence readings, confidence score, and human triage state.',
-    focusBadge: 'After-Hours Persistence · Academic Block Classroom Lighting',
+      'Classroom lighting ran after classes ended with no approved override—flagging 6.0 kWh of excess evening waste.',
     getRoute: (id) => (id ? `/anomalies?id=${id}` : '/anomalies'),
     buildingScope: 'BLD-ACA',
   },
   {
     number: 5,
-    title: '1.8 kW Observed vs 0.3 kW Baseline',
-    headline: 'Quantifying the 4-Hour Evening Lighting Waste Window',
+    title: 'AI Explanation',
+    headline: 'Evidence-Bounded Plain-Language Diagnosis',
     narrative:
-      'Compare the sustained 1.8 kW observed draw against the expected 0.3 kW idle baseline across a 4-hour (240-minute) evening window — totaling 6.0 kWh excess energy (~₹48 at ₹8/kWh).',
-    annotation:
-      'Formula: (1.8 kW − 0.3 kW) × 4.0 hours = 6.0 kWh simulated excess consumption.',
-    focusBadge: '1.8 kW Observed vs 0.3 kW Baseline · 4h · 6.0 kWh Excess',
-    getRoute: (id) => (id ? `/anomalies?id=${id}` : '/anomalies'),
+      'AI strictly separates observed evidence, system interpretation, recommended inspection steps, and unknowns—never guessing physical causes.',
+    getRoute: () => '/ai-insights',
     buildingScope: 'BLD-ACA',
   },
   {
     number: 6,
-    title: 'Timetable & Occupancy Evidence',
-    headline: 'Verifying Schedule & UNKNOWN/ABSENT Occupancy Context',
+    title: 'Human Corrective Action',
+    headline: 'Accountable Review & Completion (Zero Autonomous Switching)',
     narrative:
-      'Inspect Academic Block timetables: weekday classes closed at 17:30 IST, occupancy was ABSENT, and no Approved Override covered 19:00–23:00 IST — confirming unscheduled persistence.',
-    annotation:
-      'Missing occupancy never silently masquerades as zero people; unresolved gaps remain explicitly UNKNOWN.',
-    focusBadge: 'Timetable: 08:30–17:30 IST · Override: None · Occupancy: ABSENT',
-    getRoute: () => '/timetable',
+      'Human reviewers approve ACT-WW-001 and operators log completion notes before verification—enforcing strict human-in-the-loop control.',
+    getRoute: () => '/actions',
     buildingScope: 'BLD-ACA',
   },
   {
     number: 7,
-    title: 'Human-in-the-Loop Action Workspace',
-    headline: 'Accountable Triage Without Autonomous Switching',
+    title: 'Measurement & Verification',
+    headline: '7.2 kWh Adjusted Baseline − 1.2 kWh Post-Action = 6.0 kWh',
     narrative:
-      'Open the Action Workspace showing sequential operational queues, owner assignment, due dates, and strict separation between system recommendations and human authorization.',
-    annotation:
-      'WattWise enforces zero autonomous electrical breaker tripping — human operators review and approve every action.',
-    focusBadge: 'Action Workspace · 7 Queues · 9-Stage Accountability Timeline',
-    getRoute: () => '/actions',
+      'Transparent counterfactual M&V confirms 6.0 kWh verified demo savings (₹48 indicative cost, 4.05 kg CO2) under an ≥85% data gate.',
+    getRoute: () => '/mv-engine',
     buildingScope: 'BLD-ACA',
   },
   {
     number: 8,
-    title: 'Approve & Complete Corrective Action',
-    headline: 'Recorded Approval & Field Sweep Completion (SIMULATED)',
+    title: 'Savings Passport',
+    headline: 'Audit-Grade Certificate (PASS-WW-001)',
     narrative:
-      'Trace ACT-WW-001 through Reviewer disposition ("Valid issue"), Action Approver authorization by Priya Nair, and completion notes documenting the 20:30 IST walkthrough SOP.',
-    annotation:
-      'Click "Simulate Action Verification" below to test live action completion & verification, or continue to M&V.',
-    focusBadge: 'ACT-WW-001 · Approved → In Progress → Completed',
-    getRoute: () => '/actions',
-    buildingScope: 'BLD-ACA',
+      'Inspect Savings Passport PASS-WW-001 uniting telemetry intervals, human approval, calculation formulas, and print/CSV audit export.',
+    getRoute: () => '/ledger?tab=passports',
+    buildingScope: 'ALL',
+    openPassportId: 'PASS-WW-001',
   },
   {
     number: 9,
-    title: 'Measurement & Verification Engine',
-    headline: 'Separating Counterfactual M&V from Anomaly Detection',
+    title: 'Green Ledger',
+    headline: 'Separated Lifecycle Accounting — Verified Never Mixed with Estimates',
     narrative:
-      'Open the counterfactual M&V workbench (VER-WW-001) to validate post-intervention savings using transparent schedule adjustments and an ≥85% data completeness gate.',
-    annotation:
-      'Completeness <85% automatically routes records to Inconclusive rather than Verified.',
-    focusBadge: 'Counterfactual M&V · WW-MV-COUNTERFACTUAL-v1.0',
-    getRoute: () => '/mv-engine',
-    buildingScope: 'BLD-ACA',
-  },
-  {
-    number: 10,
-    title: '7.2 kWh Baseline vs 1.2 kWh Reporting',
-    headline: 'Counterfactual Equation: 7.2 − 1.2 = 6.0 kWh Verified (Demo)',
-    narrative:
-      'Walk through exact counterfactual arithmetic: 7.4 kWh unadjusted baseline − 0.2 kWh schedule adjustment = 7.2 kWh adjusted baseline, minus 1.2 kWh post-action reporting energy = 6.0 kWh difference.',
-    annotation:
-      '7.2 kWh − 1.2 kWh = 6.0 kWh · ₹48 at ₹8.00/kWh · 4.05 kg CO2 at 0.675 kg/kWh (SIMULATED).',
-    focusBadge: '7.2 kWh Adj. Baseline − 1.2 kWh Reporting = 6.0 kWh',
-    getRoute: () => '/mv-engine',
-    buildingScope: 'BLD-ACA',
-  },
-  {
-    number: 11,
-    title: 'Green Ledger & Lifecycle Audit',
-    headline: 'Strict Separation Across 5 Lifecycle Savings Tiers',
-    narrative:
-      'Examine the Green Ledger separating Potential, Estimated, Measured Difference, Verified (Demo), and Inconclusive items — preventing unverified estimates from mixing with verified results.',
-    annotation:
-      'Every status transition retains an auditable reason, energy delta, tariff valuation, and carbon calculation.',
-    focusBadge: 'Green Ledger · Potential → Estimated → Measured Diff → Verified (Demo)',
+      'Track Potential, Estimated, Measured Difference, Verified (Demo), and Inconclusive results strictly apart for credible reporting.',
     getRoute: () => '/ledger',
     buildingScope: 'ALL',
-  },
-  {
-    number: 12,
-    title: 'Savings Passport (PASS-WW-001)',
-    headline: 'Print-Ready Audit Passport: 6 kWh · ₹48 · 4.05 kg CO2',
-    narrative:
-      'Inspect Savings Passport PASS-WW-001 uniting telemetry intervals, counterfactual baseline, tariff/CO2 versions, human approval trail, and CSV/print export for campus governance.',
-    annotation:
-      'PASS-WW-001 · 6.0 kWh difference · ₹48 indicative impact · 4.05 kg estimated CO2 (SIMULATED).',
-    focusBadge: 'PASS-WW-001 · 6 kWh · ₹48 · 4.05 kg CO2 (SIMULATED)',
-    getRoute: () => '/ledger',
-    buildingScope: 'ALL',
-    openPassportId: 'PASS-WW-001',
   },
 ];
 
@@ -204,7 +138,6 @@ export const PresentationOverlay: React.FC = () => {
   const isFirst = presentationStep === 0;
   const isLast = presentationStep === WALKTHROUGH_STEPS.length - 1;
 
-  // Synchronize route, building scope & Savings Passport modal cleanly with current step
   useEffect(() => {
     if (!presentationOpen) return;
     const step = WALKTHROUGH_STEPS[presentationStep] ?? WALKTHROUGH_STEPS[0];
@@ -221,7 +154,6 @@ export const PresentationOverlay: React.FC = () => {
     setSelectedPassportId,
   ]);
 
-  // Optional auto-advance timer when walkthrough is unpaused
   useEffect(() => {
     if (!presentationOpen || paused || isLast) return;
     const timer = window.setInterval(() => {
@@ -230,7 +162,6 @@ export const PresentationOverlay: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [presentationOpen, paused, isLast, presentationStep, setPresentationStep]);
 
-  // Keyboard shortcuts for presenter convenience
   useEffect(() => {
     if (!presentationOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -282,21 +213,18 @@ export const PresentationOverlay: React.FC = () => {
   return (
     <section
       aria-label="WattWise Interactive Presentation Controls"
-      className="no-print sticky top-0 z-[60] border-b border-slate-700/80 bg-[#0B1E36] text-white shadow-lg transition-all duration-200"
+      className="no-print sticky top-0 z-[60] border-b border-slate-700/80 bg-[#0B1E36] text-white shadow-lg"
     >
-      <div className="mx-auto max-w-[1520px] px-4 py-3 sm:px-6">
-        {/* Top Row: Step Badge + Presenter Controls */}
+      <div className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6">
+        {/* Clean Minimal Presenter Controls Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-md bg-teal-500/20 px-2.5 py-1 text-xs font-semibold text-teal-300 ring-1 ring-teal-400/40">
               <Presentation className="h-3.5 w-3.5" />
-              Presentation Mode · Step {current.number} of {WALKTHROUGH_STEPS.length}
+              Step {current.number} / {WALKTHROUGH_STEPS.length} · {current.title}
             </span>
             <span className="rounded border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-200">
-              SIMULATED DEMO DATA
-            </span>
-            <span className="hidden rounded border border-slate-700 bg-slate-900/70 px-2.5 py-0.5 font-mono text-[11px] text-teal-200 md:inline-block">
-              {current.focusBadge}
+              SIMULATED
             </span>
           </div>
 
@@ -324,11 +252,11 @@ export const PresentationOverlay: React.FC = () => {
             >
               {paused ? (
                 <>
-                  <Play className="h-3.5 w-3.5" /> Auto Walkthrough
+                  <Play className="h-3.5 w-3.5" /> Auto
                 </>
               ) : (
                 <>
-                  <Pause className="h-3.5 w-3.5" /> Pause Walkthrough
+                  <Pause className="h-3.5 w-3.5" /> Pause
                 </>
               )}
             </button>
@@ -348,7 +276,7 @@ export const PresentationOverlay: React.FC = () => {
             <button
               type="button"
               onClick={handleRestart}
-              title="Reset demonstration dataset and restart walkthrough from Step 1"
+              title="Reset demonstration dataset and restart"
               className="inline-flex items-center gap-1 rounded-md border border-slate-600 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Restart
@@ -359,49 +287,40 @@ export const PresentationOverlay: React.FC = () => {
               onClick={handleExit}
               className="inline-flex items-center gap-1 rounded-md border border-red-400/50 bg-red-500/15 px-2.5 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-500/25"
             >
-              <X className="h-3.5 w-3.5" /> Exit Presentation
+              <X className="h-3.5 w-3.5" /> Exit
             </button>
           </div>
         </div>
 
-        {/* Second Row: Large Step Title + Short Narrative + Contextual Annotation */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-2.5">
+        {/* Single Large Key Message */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-2.5">
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
               {current.number}. {current.headline}
             </h2>
-            <p className="mt-0.5 text-xs sm:text-sm text-slate-300 leading-snug max-w-4xl">
+            <p className="mt-1 text-sm text-slate-200 max-w-4xl">
               {current.narrative}
             </p>
           </div>
 
-          <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0">
-            <div className="max-w-md rounded-md border border-teal-500/30 bg-slate-900/80 px-3 py-1.5 text-[11px] text-teal-200">
-              <span className="inline-flex items-center gap-1 font-semibold text-teal-300">
-                <Sparkles className="h-3 w-3" /> Guided Highlight:
-              </span>{' '}
-              {current.annotation}
+          {current.number === 6 && (
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={handleStepActionDemo}
+                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" /> Simulate Action Approval &amp; Completion
+              </button>
+              {demoActionNotice && (
+                <span className="font-mono text-[11px] text-emerald-300">{demoActionNotice}</span>
+              )}
             </div>
-
-            {current.number === 8 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleStepActionDemo}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Simulate Approve &amp; Verify Next Open Action
-                </button>
-                {demoActionNotice && (
-                  <span className="font-mono text-[11px] text-emerald-300">{demoActionNotice}</span>
-                )}
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* 12-Step Interactive Progress Rail */}
-        <div className="mt-2.5 grid grid-cols-12 gap-1" role="tablist" aria-label="Presentation steps">
+        {/* 9-Step Highlighted Workflow Rail */}
+        <div className="mt-3 grid grid-cols-3 sm:grid-cols-9 gap-1.5" role="tablist" aria-label="Presentation steps">
           {WALKTHROUGH_STEPS.map((step, idx) => {
             const active = idx === presentationStep;
             const visited = idx < presentationStep;
@@ -413,24 +332,23 @@ export const PresentationOverlay: React.FC = () => {
                   setPaused(true);
                   setPresentationStep(idx);
                 }}
-                title={`Step ${step.number}: ${step.title}`}
-                aria-label={`Go to Step ${step.number}: ${step.title}`}
+                aria-label={`Step ${step.number}: ${step.title}`}
                 aria-selected={active}
-                className={`group flex flex-col gap-0.5 rounded px-1 py-0.5 text-left transition ${
-                  active ? 'bg-slate-800/90' : 'hover:bg-slate-800/50'
+                className={`flex flex-col gap-1 rounded px-2 py-1 text-left transition ${
+                  active ? 'bg-slate-800/90 ring-1 ring-teal-400/50' : 'hover:bg-slate-800/50'
                 }`}
               >
-                <span
-                  className={`h-1.5 w-full rounded-full transition-colors ${
+                <div
+                  className={`h-1.5 w-full rounded-full ${
                     active ? 'bg-teal-400' : visited ? 'bg-teal-700' : 'bg-slate-700'
                   }`}
                 />
                 <span
-                  className={`hidden truncate text-[9px] font-mono sm:block ${
-                    active ? 'font-bold text-teal-300' : 'text-slate-400'
+                  className={`truncate text-[10px] font-medium ${
+                    active ? 'text-teal-200' : visited ? 'text-slate-300' : 'text-slate-400'
                   }`}
                 >
-                  {step.number}. {step.title.split(' ')[0]}
+                  {step.number}. {step.title}
                 </span>
               </button>
             );

@@ -3,13 +3,15 @@ import { Canvas } from '@react-three/fiber';
 import { Compass } from 'lucide-react';
 import {
   CAMPUS_BUILDINGS_LAYOUT,
-  CAMPUS_LAYOUT_PROVISIONAL,
+  CAMPUS_CAMERA_PRESETS,
+  CAMPUS_LANDMARKS,
   DEFAULT_CAMERA_POSITION,
   DEFAULT_CAMERA_TARGET,
   POWERHOUSE_CAMERA_POSITION,
   POWERHOUSE_CAMERA_TARGET,
   TOP_DOWN_CAMERA_POSITION,
   TOP_DOWN_CAMERA_TARGET,
+  type CameraPresetSpec,
 } from '../../data/campusLayout';
 import { BUILDING_FEEDERS } from '../../data/electricalNetwork';
 import { useWattWise } from '../../store/WattWiseContext';
@@ -23,11 +25,17 @@ import {
 import { CampusScene, type CameraTransitionGoal } from './CampusScene';
 import { CampusHoverPanel } from './CampusHoverPanel';
 import { CampusBuildingDetails } from './CampusBuildingDetails';
+import { CampusLandmarkPanel } from './CampusLandmarkPanel';
 import { CampusPowerhousePanel } from './CampusPowerhousePanel';
 import { CampusMeterPanel } from './CampusMeterPanel';
 import { CampusLayers } from './CampusLayers';
 import { CampusCameraControls } from './CampusCameraControls';
 import { CampusFallback2D } from './CampusFallback2D';
+import {
+  createSceneOverlayRegistry,
+  SceneHtmlRegistryContext,
+  SceneOverlayLayer,
+} from './SceneHtml';
 
 function checkWebGLSupport(): boolean {
   try {
@@ -42,15 +50,18 @@ function checkWebGLSupport(): boolean {
 }
 
 class CanvasErrorBoundary extends Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
+  { fallback: React.ReactNode; onError?: () => void; children: React.ReactNode },
   { hasError: boolean }
 > {
-  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+  constructor(props: { fallback: React.ReactNode; onError?: () => void; children: React.ReactNode }) {
     super(props);
     this.state = { hasError: false };
   }
   static getDerivedStateFromError() {
     return { hasError: true };
+  }
+  componentDidCatch() {
+    this.props.onError?.();
   }
   render() {
     if (this.state.hasError) return this.props.fallback;
@@ -83,9 +94,15 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
   const { buildings, circuits, readings, anomalies, meters, gateways } = useWattWise();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const overlayRegistry = useMemo(() => createSceneOverlayRegistry(), []);
   const [webglSupported] = useState(() => checkWebGLSupport());
+  const [webglError, setWebglError] = useState(false);
+  const show3dHud = webglSupported && !webglError;
   const [hoveredBuildingId, setHoveredBuildingId] = useState<string | null>(null);
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
+  const [hoveredLandmarkId, setHoveredLandmarkId] = useState<string | null>(null);
+  const [selectedLandmarkId, setSelectedLandmarkId] = useState<string | null>(null);
+  const [buildingPanelClosed, setBuildingPanelClosed] = useState(false);
 
   const [hoveredMeterId, setHoveredMeterId] = useState<string | null>(null);
   const [selectedMeterId, setSelectedMeterId] = useState<string | null>(null);
@@ -102,7 +119,7 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
     labels: true,
     anomalies: true,
     energyIntensity: false,
-    gatewayConnectivity: true,
+    gatewayConnectivity: false,
     landscape: true,
     powerInfrastructure: true,
     powerFlow: true,
@@ -177,6 +194,8 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
     (buildingId: string | null) => {
       setSelectedMeterId(null);
       setSelectedPowerhouse(false);
+      setSelectedLandmarkId(null);
+      setBuildingPanelClosed(buildingId === null);
       if (controlledSelectedId === undefined) {
         setInternalSelectedId(buildingId);
       }
@@ -192,8 +211,36 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
     [controlledSelectedId, onSelectBuildingExternal, focusBuildingCamera]
   );
 
+  // Sync panel open if parent prop explicitly changes building selection
+  useEffect(() => {
+    if (controlledSelectedId) {
+      setBuildingPanelClosed(false);
+      setSelectedLandmarkId(null);
+    }
+  }, [controlledSelectedId]);
+
+  const handleSelectLandmark = useCallback(
+    (landmarkId: string) => {
+      const lm = CAMPUS_LANDMARKS.find((l) => l.landmarkId === landmarkId);
+      if (!lm) return;
+      setSelectedMeterId(null);
+      setSelectedPowerhouse(false);
+      if (controlledSelectedId === undefined) setInternalSelectedId(null);
+      onSelectBuildingExternal?.(null);
+      setHighlightedFeederId(null);
+      setSelectedLandmarkId(landmarkId);
+      setCameraGoal({
+        position: [lm.x + 14, 22, lm.z + 20],
+        target: [lm.x, 2, lm.z],
+        nonce: Date.now(),
+      });
+    },
+    [controlledSelectedId, onSelectBuildingExternal]
+  );
+
   const handleSelectPowerhouse = useCallback(() => {
     setSelectedMeterId(null);
+    setSelectedLandmarkId(null);
     if (controlledSelectedId === undefined) setInternalSelectedId(null);
     onSelectBuildingExternal?.(null);
     setSelectedPowerhouse(true);
@@ -203,6 +250,7 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
   const handleSelectMeter = useCallback(
     (meterId: string) => {
       setSelectedPowerhouse(false);
+      setSelectedLandmarkId(null);
       if (controlledSelectedId === undefined) setInternalSelectedId(null);
       onSelectBuildingExternal?.(null);
       setSelectedMeterId(meterId);
@@ -243,7 +291,7 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
           labels: true,
           anomalies: true,
           energyIntensity: false,
-          gatewayConnectivity: true,
+          gatewayConnectivity: false,
           landscape: true,
           powerInfrastructure: true,
           powerFlow: true,
@@ -324,8 +372,8 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
       case 2:
         setSelectedPowerhouse(true);
         setCameraGoal({
-          position: [26, 12, 30],
-          target: [32, 2.0, 24],
+          position: [46, 14, 28],
+          target: [52, 2.0, 18],
           nonce: Date.now(),
         });
         break;
@@ -333,8 +381,8 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
         setSelectedPowerhouse(false);
         setHighlightedFeederId('FEEDER-ACA');
         setCameraGoal({
-          position: [12, 22, 32],
-          target: [10, 0, 14],
+          position: [12, 34, 8],
+          target: [2, 0, -14],
           nonce: Date.now(),
         });
         break;
@@ -395,6 +443,18 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
     });
   };
 
+  const handleSelectCameraPreset = (presetId: CameraPresetSpec['id']) => {
+    setTourActive(false);
+    setPowerDemoActive(false);
+    const preset = CAMPUS_CAMERA_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setCameraGoal({
+      position: preset.position,
+      target: preset.target,
+      nonce: Date.now(),
+    });
+  };
+
   const handleZoom = (factor: number) => {
     setCameraGoal({
       position: DEFAULT_CAMERA_POSITION,
@@ -409,6 +469,12 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
     : null;
   const selectedTelemetry = selectedBuildingId
     ? telemetryMap.get(selectedBuildingId) ?? null
+    : null;
+  const hoveredLandmarkSpec = hoveredLandmarkId
+    ? CAMPUS_LANDMARKS.find((l) => l.landmarkId === hoveredLandmarkId) ?? null
+    : null;
+  const selectedLandmarkSpec = selectedLandmarkId
+    ? CAMPUS_LANDMARKS.find((l) => l.landmarkId === selectedLandmarkId) ?? null
     : null;
   const hoveredMeterTelemetry = hoveredMeterId
     ? powerhouseTelemetry.feeders.find((f) => f.spec.buildingMeterId === hoveredMeterId) ?? null
@@ -431,7 +497,7 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
     <div
       ref={containerRef}
       className={`flex flex-col gap-4 lg:flex-row ${
-        isFullscreen ? 'h-screen bg-slate-100 p-4' : ''
+        isFullscreen ? 'h-screen bg-[var(--ww-bg)] p-4' : ''
       }`}
     >
       {/* 3D Canvas Viewport */}
@@ -440,25 +506,14 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
           isFullscreen ? 'h-full' : heightClass
         }`}
       >
-        {/* Unified Non-Overlapping Top HUD */}
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-lg border border-[#E4E9ED] bg-white/95 px-2.5 py-1 text-xs shadow-sm backdrop-blur">
-              <DataStatusBadge status="SIMULATED" labelSuffix="3D DIGITAL TWIN" />
-              <span className="hidden items-center gap-1 text-[11px] font-medium text-slate-600 sm:inline-flex">
-                <Compass className="h-3.5 w-3.5 text-[#087F78]" /> North ↑
-              </span>
-            </div>
-            {(layers.powerInfrastructure || layers.powerFlow) && (
-              <span className="rounded-md border border-cyan-300 bg-cyan-50/95 px-2 py-1 font-mono text-[10px] font-semibold text-cyan-950 shadow-sm">
-                SIMULATED POWER FLOW
-              </span>
-            )}
-            {CAMPUS_LAYOUT_PROVISIONAL && (
-              <span className="hidden rounded-md border border-amber-200 bg-amber-50/95 px-2 py-1 text-[10px] font-medium text-amber-900 shadow-sm xl:inline-block">
-                Conceptual layout &amp; substation topology
-              </span>
-            )}
+        {/* Clean Minimal Top HUD (3D mode only; 2D fallback renders its own header) */}
+        {show3dHud && (
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-[#E4E9ED] dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-xs shadow-sm backdrop-blur">
+            <DataStatusBadge status="SIMULATED" labelSuffix="3D DIGITAL TWIN" />
+            <span className="hidden items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 sm:inline-flex">
+              <Compass className="h-3.5 w-3.5 text-[#087F78] dark:text-teal-400" /> North ↑
+            </span>
           </div>
 
           <div className="pointer-events-auto max-w-full">
@@ -469,6 +524,7 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
                 setPowerDemoActive(false);
                 handleSelectBuilding(id);
               }}
+              onSelectCameraPreset={handleSelectCameraPreset}
               onFocusPowerhouse={() => {
                 setTourActive(false);
                 setPowerDemoActive(false);
@@ -507,9 +563,10 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
             />
           </div>
         </div>
+        )}
 
         {/* Guided Campus or Power-Flow Active Banner */}
-        {(tourActive || powerDemoActive) && (
+        {show3dHud && (tourActive || powerDemoActive) && (
           <div className="pointer-events-none absolute left-1/2 top-24 z-20 -translate-x-1/2 sm:top-16 max-w-[calc(100%-1.5rem)] truncate rounded-full border border-cyan-400 bg-[#0B1E36]/95 px-4 py-1.5 text-xs font-semibold text-white shadow-lg">
             {powerDemoActive ? (
               <>
@@ -528,22 +585,26 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
         )}
 
         {/* Bottom Visualization Modes, Layer Toggles & Legend */}
-        <div className="absolute bottom-3 left-3 right-3 z-20 sm:right-auto sm:max-w-[calc(100%-1.5rem)]">
-          <CampusLayers
-            layers={layers}
-            activeMode={activeMode}
-            onSelectMode={handleSelectMode}
-            onToggle={(key) => setLayers((prev) => ({ ...prev, [key]: !prev[key] }))}
-          />
-        </div>
+        {show3dHud && (
+          <div className="absolute bottom-3 left-3 right-3 z-20 sm:right-auto sm:max-w-[calc(100%-1.5rem)]">
+            <CampusLayers
+              layers={layers}
+              activeMode={activeMode}
+              onSelectMode={handleSelectMode}
+              onToggle={(key) => setLayers((prev) => ({ ...prev, [key]: !prev[key] }))}
+            />
+          </div>
+        )}
 
-        {/* Transient Hover Info Card (Building, Meter, or Powerhouse) */}
+        {/* Transient Hover Info Card (Building, Landmark, Meter, or Powerhouse) */}
         {((hoveredTelemetry && hoveredTelemetry.building.id !== selectedBuildingId) ||
+          (hoveredLandmarkSpec && hoveredLandmarkSpec.landmarkId !== selectedLandmarkId) ||
           (hoveredMeterTelemetry && hoveredMeterId !== selectedMeterId) ||
           (hoveredPowerhouse && !selectedPowerhouse)) && (
           <div className="pointer-events-none absolute right-3 bottom-28 z-30 hidden sm:block">
             <CampusHoverPanel
               telemetry={hoveredTelemetry}
+              hoveredLandmark={hoveredLandmarkSpec}
               hoveredMeter={hoveredMeterTelemetry}
               powerhouseTelemetry={hoveredPowerhouse ? powerhouseTelemetry : null}
             />
@@ -552,61 +613,75 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
 
         {/* 3D WebGL Scene or 2D Fallback */}
         {webglSupported ? (
-          <CanvasErrorBoundary fallback={fallbackNode}>
-            <Canvas
-              shadows
-              dpr={[1, 1.5]}
-              camera={{ position: DEFAULT_CAMERA_POSITION, fov: 42, near: 0.5, far: 420 }}
-              onPointerMissed={() => {
-                setHoveredBuildingId(null);
-                setHoveredMeterId(null);
-                setHoveredPowerhouse(false);
-              }}
-            >
-              <CampusScene
-                telemetryMap={telemetryMap}
-                powerhouseTelemetry={powerhouseTelemetry}
-                layers={layers}
-                hoveredBuildingId={hoveredBuildingId}
-                selectedBuildingId={selectedBuildingId}
-                hoveredMeterId={hoveredMeterId}
-                selectedMeterId={selectedMeterId}
-                hoveredPowerhouse={hoveredPowerhouse}
-                selectedPowerhouse={selectedPowerhouse}
-                highlightedFeederId={highlightedFeederId}
-                onHoverChange={setHoveredBuildingId}
-                onSelectBuilding={(id) => {
-                  setTourActive(false);
-                  setPowerDemoActive(false);
-                  handleSelectBuilding(id);
-                }}
-                onHoverMeterChange={setHoveredMeterId}
-                onSelectMeter={(id) => {
-                  setTourActive(false);
-                  setPowerDemoActive(false);
-                  handleSelectMeter(id);
-                }}
-                onHoverPowerhouseChange={setHoveredPowerhouse}
-                onSelectPowerhouse={() => {
-                  setTourActive(false);
-                  setPowerDemoActive(false);
-                  handleSelectPowerhouse();
-                }}
-                onSelectFeeder={(feederId, bldId) => {
-                  setHighlightedFeederId(feederId);
-                  handleSelectBuilding(bldId);
-                }}
-                cameraGoal={cameraGoal}
-                onClearCameraGoal={() => setCameraGoal(null)}
-              />
-            </Canvas>
-          </CanvasErrorBoundary>
+          <>
+            {!webglError && <SceneOverlayLayer registry={overlayRegistry} />}
+            <CanvasErrorBoundary fallback={fallbackNode} onError={() => setWebglError(true)}>
+              <SceneHtmlRegistryContext.Provider value={overlayRegistry}>
+                <Canvas
+                  shadows
+                  dpr={[1, 1.5]}
+                  camera={{ position: DEFAULT_CAMERA_POSITION, fov: 42, near: 0.5, far: 450 }}
+                  onPointerMissed={() => {
+                    setHoveredBuildingId(null);
+                    setHoveredLandmarkId(null);
+                    setHoveredMeterId(null);
+                    setHoveredPowerhouse(false);
+                  }}
+                >
+                  <CampusScene
+                    telemetryMap={telemetryMap}
+                    powerhouseTelemetry={powerhouseTelemetry}
+                    layers={layers}
+                    hoveredBuildingId={hoveredBuildingId}
+                    selectedBuildingId={selectedBuildingId}
+                    hoveredLandmarkId={hoveredLandmarkId}
+                    selectedLandmarkId={selectedLandmarkId}
+                    hoveredMeterId={hoveredMeterId}
+                    selectedMeterId={selectedMeterId}
+                    hoveredPowerhouse={hoveredPowerhouse}
+                    selectedPowerhouse={selectedPowerhouse}
+                    highlightedFeederId={highlightedFeederId}
+                    onHoverChange={setHoveredBuildingId}
+                    onSelectBuilding={(id) => {
+                      setTourActive(false);
+                      setPowerDemoActive(false);
+                      handleSelectBuilding(id);
+                    }}
+                    onHoverLandmarkChange={setHoveredLandmarkId}
+                    onSelectLandmark={(id) => {
+                      setTourActive(false);
+                      setPowerDemoActive(false);
+                      handleSelectLandmark(id);
+                    }}
+                    onHoverMeterChange={setHoveredMeterId}
+                    onSelectMeter={(id) => {
+                      setTourActive(false);
+                      setPowerDemoActive(false);
+                      handleSelectMeter(id);
+                    }}
+                    onHoverPowerhouseChange={setHoveredPowerhouse}
+                    onSelectPowerhouse={() => {
+                      setTourActive(false);
+                      setPowerDemoActive(false);
+                      handleSelectPowerhouse();
+                    }}
+                    onSelectFeeder={(feederId, bldId) => {
+                      setHighlightedFeederId(feederId);
+                      handleSelectBuilding(bldId);
+                    }}
+                    cameraGoal={cameraGoal}
+                    onClearCameraGoal={() => setCameraGoal(null)}
+                  />
+                </Canvas>
+              </SceneHtmlRegistryContext.Provider>
+            </CanvasErrorBoundary>
+          </>
         ) : (
           fallbackNode
         )}
       </div>
 
-      {/* Right-Side Docked Detail Panel: Powerhouse OR Meter OR Building */}
+      {/* Right-Side Docked Detail Panel: Powerhouse OR Meter OR Landmark OR Building */}
       {selectedPowerhouse ? (
         <div className={isFullscreen ? 'lg:h-full' : 'lg:h-[540px] xl:h-[580px]'}>
           <CampusPowerhousePanel
@@ -635,7 +710,14 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
             }}
           />
         </div>
-      ) : selectedTelemetry ? (
+      ) : selectedLandmarkSpec ? (
+        <div className={isFullscreen ? 'lg:h-full' : 'lg:h-[540px] xl:h-[580px]'}>
+          <CampusLandmarkPanel
+            landmark={selectedLandmarkSpec}
+            onClose={() => setSelectedLandmarkId(null)}
+          />
+        </div>
+      ) : selectedTelemetry && !buildingPanelClosed ? (
         <div className={isFullscreen ? 'lg:h-full' : 'lg:h-[540px] xl:h-[580px]'}>
           <CampusBuildingDetails
             telemetry={selectedTelemetry}

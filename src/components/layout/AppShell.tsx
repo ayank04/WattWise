@@ -346,22 +346,24 @@ export const AppShell: React.FC<{
     <>
       {/* Fixed Brand Header */}
       <div
-        className={`flex shrink-0 items-center border-b border-slate-700/60 px-3 py-3.5 ${
+        className={`flex shrink-0 items-center border-b border-[var(--ww-sidebar-border)] px-3 py-3.5 ${
           collapsed ? 'justify-center' : 'justify-between px-4'
         }`}
       >
         <Link
           to="/"
           onClick={() => isMobile && setMobileMenuOpen(false)}
-          className="flex min-w-0 items-center gap-2.5"
+          className="flex min-w-0 flex-1 items-center gap-2.5"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/20 text-teal-400 ring-1 ring-teal-400/40">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#087F78]/12 text-[#087F78] ring-1 ring-[#087F78]/30 dark:bg-teal-500/20 dark:text-teal-300 dark:ring-teal-400/40">
             <Zap className="h-4 w-4" />
           </div>
           {!collapsed && (
-            <div className="truncate">
-              <div className="text-sm font-bold tracking-tight text-white">WattWise</div>
-              <div className="text-[10px] font-medium uppercase tracking-wider text-teal-300">
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-bold tracking-tight text-[var(--ww-sidebar-text)]">
+                WattWise
+              </div>
+              <div className="truncate text-[9.5px] font-semibold uppercase tracking-wide text-[#087F78] dark:text-teal-300">
                 Crimson Protocol · CodeRed &apos;26
               </div>
             </div>
@@ -372,7 +374,7 @@ export const AppShell: React.FC<{
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close navigation menu"
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="ml-1 shrink-0 rounded-md p-1.5 text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -381,17 +383,21 @@ export const AppShell: React.FC<{
 
       {/* Campus Identity Box */}
       {!collapsed && (
-        <div className="mx-3 mt-3 shrink-0 rounded-xl border border-slate-700/70 bg-slate-900/55 px-3 py-2">
+        <div className="mx-3 mt-3 shrink-0 rounded-xl border border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-surface)] px-3 py-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ww-sidebar-text-muted)]">
               Active Campus
             </span>
-            <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+            <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-300">
               SIMULATED
             </span>
           </div>
-          <div className="mt-0.5 truncate text-xs font-semibold text-white">{campus.name}</div>
-          <div className="mt-0.5 text-[11px] text-slate-400">5 Blocks · 20 Circuits · IST</div>
+          <div className="mt-0.5 truncate text-xs font-semibold text-[var(--ww-sidebar-text)]">
+            {campus.name}
+          </div>
+          <div className="mt-0.5 text-[11px] text-[var(--ww-sidebar-text-muted)]">
+            5 Blocks · 20 Circuits · IST
+          </div>
         </div>
       )}
 
@@ -409,7 +415,7 @@ export const AppShell: React.FC<{
                   type="button"
                   onClick={() => toggleGroup(group.id)}
                   aria-expanded={!isGroupCollapsed}
-                  className="mb-1 flex w-full items-center justify-between rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                  className="mb-1 flex w-full items-center justify-between rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]"
                 >
                   <span>{group.label}</span>
                   {isGroupCollapsed ? (
@@ -419,7 +425,7 @@ export const AppShell: React.FC<{
                   )}
                 </button>
               ) : (
-                <div className="my-1.5 border-t border-slate-700/50" />
+                <div className="my-1.5 border-t border-[var(--ww-sidebar-border)]" />
               )}
 
               {!isGroupCollapsed && (
@@ -443,20 +449,32 @@ export const AppShell: React.FC<{
                                 : 'justify-between px-2.5'
                           } ${
                             navActive
-                              ? 'bg-[#087F78] text-white shadow-2xs ring-1 ring-[#159B77]/40'
+                              ? 'bg-[var(--ww-sidebar-active-bg)] text-[var(--ww-sidebar-active-text)] shadow-2xs ring-1 ring-[#087F78]/30'
                               : isChild
-                                ? 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
-                                : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                                ? 'text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]'
+                                : 'text-[var(--ww-sidebar-text)] hover:bg-[var(--ww-sidebar-hover)]'
                           }`}
                         >
                           <span className="flex min-w-0 items-center gap-2.5">
-                            <span className="transition-transform duration-150 group-hover:scale-105">
+                            <span
+                              className={`transition-transform duration-150 group-hover:scale-105 ${
+                                navActive
+                                  ? 'text-white'
+                                  : 'text-[var(--ww-sidebar-text-muted)] group-hover:text-[var(--ww-sidebar-text)]'
+                              }`}
+                            >
                               {navItem.icon}
                             </span>
                             {!collapsed && <span className="truncate">{navItem.label}</span>}
                           </span>
                           {!collapsed && typeof navItem.badge === 'number' && navItem.badge > 0 && (
-                            <span className="ml-1 rounded-full bg-orange-500 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                            <span
+                              className={`ml-1 rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                                navActive
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-amber-500 text-white'
+                              }`}
+                            >
                               {navItem.badge}
                             </span>
                           )}
@@ -490,7 +508,7 @@ export const AppShell: React.FC<{
       </nav>
 
       {/* Fixed Bottom Controls */}
-      <div className="shrink-0 space-y-2 border-t border-slate-700/60 p-2.5">
+      <div className="shrink-0 space-y-2 border-t border-[var(--ww-sidebar-border)] p-2.5">
         {collapsed ? (
           <Tooltip content="Start Presentation Mode" side="right">
             <button
@@ -500,7 +518,7 @@ export const AppShell: React.FC<{
                 setPresentationOpen(!presentationOpen);
               }}
               aria-label="Start Presentation"
-              className="flex w-full items-center justify-center rounded-lg border border-teal-500/40 bg-teal-500/15 p-2 text-teal-200 hover:bg-teal-500/25"
+              className="flex w-full items-center justify-center rounded-lg border border-[#087F78]/35 bg-[#087F78]/10 p-2 text-[#087F78] hover:bg-[#087F78]/15 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
             >
               <Presentation className="h-4 w-4" />
             </button>
@@ -513,7 +531,7 @@ export const AppShell: React.FC<{
               setPresentationOpen(!presentationOpen);
               if (isMobile) setMobileMenuOpen(false);
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-teal-500/40 bg-teal-500/15 px-3 py-1.5 text-xs font-semibold text-teal-200 hover:bg-teal-500/25"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#087F78]/35 bg-[#087F78]/10 px-3 py-1.5 text-xs font-semibold text-[#087F78] hover:bg-[#087F78]/15 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
           >
             <Presentation className="h-3.5 w-3.5" />
             {presentationOpen ? 'Presentation Active' : 'Start Presentation'}
@@ -526,7 +544,7 @@ export const AppShell: React.FC<{
               type="button"
               onClick={() => setSidebarCollapsed((c) => !c)}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/45 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-surface)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-3.5 w-3.5" />
@@ -541,8 +559,8 @@ export const AppShell: React.FC<{
         )}
 
         {!collapsed && (
-          <div className="flex items-center gap-1.5 px-1 text-[10px] text-slate-400">
-            <BarChart3 className="h-3 w-3 shrink-0 text-teal-400" />
+          <div className="flex items-center gap-1.5 px-1 text-[10px] text-[var(--ww-sidebar-text-muted)]">
+            <BarChart3 className="h-3 w-3 shrink-0 text-[#087F78] dark:text-teal-400" />
             <span className="truncate">Find the Waste. Explain the Cause. Prove the Saving.</span>
           </div>
         )}
@@ -552,11 +570,11 @@ export const AppShell: React.FC<{
 
   return (
     <div className="flex min-h-screen bg-[var(--ww-bg)] text-[var(--ww-text-primary)]">
-      {/* Desktop Floating Collapsible Sidebar (16px viewport margin, rounded-18px) */}
+      {/* Desktop Floating Collapsible Sidebar (Theme-Aware Light/Dark, 16px margin, 18px radius) */}
       {!presentationOpen && (
         <aside
           aria-label="Primary Sidebar Navigation"
-          className={`no-print hidden lg:flex fixed left-4 top-4 bottom-4 z-40 flex-col overflow-hidden rounded-[18px] border border-slate-700/70 bg-[#17263D] dark:bg-[#070e1a] text-slate-100 shadow-[var(--ww-shadow-float)] transition-[width] duration-200 ease-out ${
+          className={`no-print hidden lg:flex fixed left-4 top-4 bottom-4 z-40 flex-col overflow-hidden rounded-[18px] border border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-bg)] text-[var(--ww-sidebar-text)] shadow-[var(--ww-shadow-float)] transition-[width,background-color,border-color,color] duration-200 ease-out ${
             sidebarCollapsed ? 'w-[76px]' : 'w-[250px]'
           }`}
         >
@@ -567,8 +585,10 @@ export const AppShell: React.FC<{
       {/* Mobile & Narrow Tablet Slide-in Navigation Drawer */}
       {!presentationOpen && (
         <div
-          className={`no-print fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
-            mobileMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+          className={`no-print fixed inset-0 z-50 lg:hidden transition-[opacity,visibility] duration-200 ${
+            mobileMenuOpen
+              ? 'pointer-events-auto visible opacity-100'
+              : 'pointer-events-none invisible opacity-0'
           }`}
           aria-hidden={!mobileMenuOpen}
         >
@@ -578,7 +598,7 @@ export const AppShell: React.FC<{
           />
           <aside
             aria-label="Mobile Navigation Drawer"
-            className={`relative flex h-full w-[272px] max-w-[85vw] flex-col bg-[#17263D] dark:bg-[#070e1a] text-slate-100 shadow-2xl transition-transform duration-200 ease-out ${
+            className={`relative flex h-full w-[292px] max-w-[88vw] flex-col border-r border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-bg)] text-[var(--ww-sidebar-text)] shadow-2xl transition-transform duration-200 ease-out ${
               mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
             }`}
           >
@@ -907,7 +927,7 @@ export const AppShell: React.FC<{
                 filteredNotifications.map((n) => (
                   <div
                     key={n.id}
-                    className={`p-4 transition-colors ${n.read ? 'bg-white' : 'bg-sky-50/60'}`}
+                    className={`p-4 transition-colors ${n.read ? 'bg-white' : 'bg-sky-50/60 dark:bg-sky-950/35'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span

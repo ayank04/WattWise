@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Cpu,
+  Filter,
   HelpCircle,
   Search,
   ShieldCheck,
@@ -18,13 +19,13 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
+import { KpiCard } from '../components/common/KpiCard';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { EmptyState } from '../components/common/EmptyState';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
 import { ChartCard } from '../components/charts/ChartCard';
 import { IncidentEvidenceTimeline } from '../components/anomalies/IncidentEvidenceTimeline';
 import {
-  DataStatusBadge,
   HealthBadge,
   SeverityBadge,
 } from '../components/common/StatusBadge';
@@ -54,6 +55,13 @@ const ALL_STATUSES: AnomalyReviewStatus[] = [
   'Dismissed',
 ];
 
+const SEV_RANK: Record<AnomalySeverity, number> = {
+  Critical: 4,
+  High: 3,
+  Medium: 2,
+  Low: 1,
+};
+
 export const AnomalyDetectionPage: React.FC = () => {
   const {
     anomalies,
@@ -81,8 +89,11 @@ export const AnomalyDetectionPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [dateFilter, setDateFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
+  const [showAllAnomalies, setShowAllAnomalies] = useState<boolean>(false);
+
   const [selectedAnomalyId, setSelectedAnomalyId] = useState<string>(
-    deepLinkedId || anomalies[0]?.id || ''
+    deepLinkedId || ''
   );
 
   // Assignment form state
@@ -103,6 +114,27 @@ export const AnomalyDetectionPage: React.FC = () => {
     }
   }, [deepLinkedId, anomalies]);
 
+  // Compact top summary counts scoped by building
+  const buildingScopedAnomalies = useMemo(
+    () =>
+      globalBuildingId === 'ALL'
+        ? anomalies
+        : anomalies.filter((a) => a.buildingId === globalBuildingId),
+    [anomalies, globalBuildingId]
+  );
+
+  const summaryCounts = useMemo(() => {
+    const critical = buildingScopedAnomalies.filter((a) => a.severity === 'Critical').length;
+    const high = buildingScopedAnomalies.filter((a) => a.severity === 'High').length;
+    const other = buildingScopedAnomalies.filter(
+      (a) => a.severity === 'Medium' || a.severity === 'Low'
+    ).length;
+    const openTotal = buildingScopedAnomalies.filter(
+      (a) => a.reviewStatus === 'Unreviewed' || a.reviewStatus === 'Under Review'
+    ).length;
+    return { critical, high, other, openTotal };
+  }, [buildingScopedAnomalies]);
+
   const uniqueDates = useMemo(
     () =>
       Array.from(new Set(anomalies.map((a) => a.detectionTimestamp.slice(0, 10))))
@@ -111,9 +143,9 @@ export const AnomalyDetectionPage: React.FC = () => {
     [anomalies]
   );
 
-  const filteredAnomalies = useMemo(
-    () =>
-      anomalies.filter((a) => {
+  const filteredAnomalies = useMemo(() => {
+    return anomalies
+      .filter((a) => {
         if (severityFilter !== 'ALL' && a.severity !== severityFilter) return false;
         if (globalBuildingId !== 'ALL' && a.buildingId !== globalBuildingId) return false;
         if (categoryFilter !== 'ALL' && a.category !== categoryFilter) return false;
@@ -130,20 +162,54 @@ export const AnomalyDetectionPage: React.FC = () => {
           );
         }
         return true;
-      }),
-    [
-      anomalies,
-      severityFilter,
-      globalBuildingId,
-      categoryFilter,
-      statusFilter,
-      dateFilter,
-      searchQuery,
-    ]
-  );
+      })
+      .sort(
+        (a, b) =>
+          SEV_RANK[b.severity] - SEV_RANK[a.severity] ||
+          b.estimatedExcessKwh - a.estimatedExcessKwh
+      );
+  }, [
+    anomalies,
+    severityFilter,
+    globalBuildingId,
+    categoryFilter,
+    statusFilter,
+    dateFilter,
+    searchQuery,
+  ]);
+
+  const hasNarrowFilter =
+    severityFilter !== 'ALL' ||
+    categoryFilter !== 'ALL' ||
+    statusFilter !== 'ALL' ||
+    dateFilter !== 'ALL' ||
+    searchQuery.trim().length > 0;
+
+  // Prioritised list shows Critical/High first (up to 6) unless user clicks Show All or filters
+  const displayedAnomalies = useMemo(() => {
+    if (showAllAnomalies || hasNarrowFilter || filteredAnomalies.length <= 6) {
+      return filteredAnomalies;
+    }
+    const urgent = filteredAnomalies.filter(
+      (a) => a.severity === 'Critical' || a.severity === 'High'
+    );
+    const list =
+      urgent.length >= 4
+        ? urgent.slice(0, 6)
+        : filteredAnomalies.slice(0, 6);
+    if (
+      selectedAnomalyId &&
+      !list.some((a) => a.id === selectedAnomalyId)
+    ) {
+      const target = filteredAnomalies.find((a) => a.id === selectedAnomalyId);
+      if (target) return [target, ...list.slice(0, 5)];
+    }
+    return list;
+  }, [filteredAnomalies, showAllAnomalies, hasNarrowFilter, selectedAnomalyId]);
 
   const selectedAnomaly =
     filteredAnomalies.find((a) => a.id === selectedAnomalyId) ??
+    displayedAnomalies[0] ??
     filteredAnomalies[0] ??
     null;
 
@@ -155,7 +221,6 @@ export const AnomalyDetectionPage: React.FC = () => {
     ? verifications.find((v) => v.actionId === linkedAction.id)
     : undefined;
 
-  // Context matching schedules & overrides for the selected anomaly's building & date
   const anomalyDate = selectedAnomaly?.timeWindowStart.slice(0, 10) ?? '';
   const matchingSchedules = useMemo(() => {
     if (!selectedAnomaly) return [];
@@ -174,7 +239,6 @@ export const AnomalyDetectionPage: React.FC = () => {
     );
   }, [selectedAnomaly, overrides, anomalyDate]);
 
-  // Focused 24-hour energy timeline for selected anomaly (distinguishes MISSING/STALE from 0 kW)
   const anomalyTimelineReadings = useMemo(() => {
     if (!selectedAnomaly) return [];
     return readings
@@ -353,639 +417,645 @@ export const AnomalyDetectionPage: React.FC = () => {
     selectedAnomaly?.timetableState === 'Approved Override' || matchingOverrides.length > 0;
 
   return (
-    <div>
+    <div className="space-y-5">
       <PageHeader
         title="Unusual Consumption Investigation"
-        breadcrumb={['WattWise Demo Campus', 'Intelligence', 'Unusual Consumption']}
-        helpText="Technical name: Anomaly Detection. Three-panel workspace comparing Observed Consumption against Expected Energy Use alongside timetable and occupancy evidence."
-        description="Investigate unusual consumption (anomaly detection) by comparing observed load against Expected Energy Use and schedule evidence."
+        breadcrumb={['WattWise Demo Campus', 'Intelligence', 'Anomaly Detection']}
+        helpText="Answers what happened, why consumption was flagged against schedule expectations, and what the operator should check next."
+        description="Investigate prioritised unusual consumption alerts, review operational context, and initiate corrective actions."
         status="SIMULATED"
-        statusSuffix={`${filteredAnomalies.length} of ${anomalies.length} Alerts`}
+        statusSuffix={`${filteredAnomalies.length} Alerts`}
       />
 
-      {/* Category Filter Strip */}
-      <div className="mb-4 flex flex-wrap gap-2">
-        {ALL_CATEGORIES.map((cat) => {
-          const count = anomalies.filter((a) => a.category === cat).length;
-          const active = categoryFilter === cat;
-          return (
-            <button
-              key={cat}
-              onClick={() => setCategoryFilter(active ? 'ALL' : cat)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                active
-                  ? 'border-teal-600 bg-teal-600 text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <span>{cat}</span>
-              <span className="rounded-full bg-black/10 px-1.5 py-0.2 font-mono text-[10px]">
-                {count}
-              </span>
-            </button>
-          );
-        })}
+      {/* A. Compact Summary (3 KPIs) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <KpiCard
+          size="compact"
+          label="Critical Alerts"
+          value={summaryCounts.critical}
+          subtext="Highest potential waste / urgency"
+          status="DERIVED"
+          accent={summaryCounts.critical > 0 ? 'red' : 'teal'}
+          icon={<AlertTriangle className="h-4 w-4" />}
+        />
+        <KpiCard
+          size="compact"
+          label="High-Priority Alerts"
+          value={summaryCounts.high}
+          subtext="Significant load deviation"
+          status="DERIVED"
+          accent={summaryCounts.high > 0 ? 'orange' : 'teal'}
+          icon={<Sparkles className="h-4 w-4" />}
+        />
+        <KpiCard
+          size="compact"
+          label="Other Alerts"
+          value={summaryCounts.other}
+          subtext={`${summaryCounts.openTotal} open across selection`}
+          status="DERIVED"
+          accent="teal"
+          icon={<CheckCircle2 className="h-4 w-4" />}
+        />
       </div>
 
-      {/* Top Filter Toolbar */}
-      <div className="ww-card mb-5 grid grid-cols-1 gap-2.5 border-[#E4E9ED] bg-white p-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search ID, circuit, block…"
-            aria-label="Search anomalies"
-            className="w-full rounded-md border border-[#E4E9ED] bg-white pl-8 pr-2.5 py-1.5 text-xs text-[#17263D]"
-          />
-        </div>
-        <select
-          value={globalBuildingId}
-          onChange={(e) => setGlobalBuildingId(e.target.value)}
-          aria-label="Filter anomalies by building"
-          className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
-        >
-          <option value="ALL">Entire Campus</option>
-          {buildings.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={severityFilter}
-          onChange={(e) => setSeverityFilter(e.target.value)}
-          aria-label="Filter anomalies by severity"
-          className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
-        >
-          <option value="ALL">All Severities</option>
-          {(['Critical', 'High', 'Medium', 'Low'] as AnomalySeverity[]).map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          aria-label="Filter anomalies by category"
-          className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
-        >
-          <option value="ALL">All 6 Categories</option>
-          {ALL_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Filter anomalies by review status"
-          className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
-        >
-          <option value="ALL">All Review Statuses</option>
-          {ALL_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {st}
-            </option>
-          ))}
-        </select>
-        <select
-          value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
-          aria-label="Filter anomalies by date"
-          className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 font-mono text-xs text-[#17263D]"
-        >
-          <option value="ALL">All Dates</option>
-          {uniqueDates.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Three-Part Incident Investigation Layout */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* LEFT PANEL: Anomaly Inbox */}
-        <section
-          aria-label="Anomaly Inbox"
-          className="max-h-[920px] space-y-2 overflow-y-auto pr-1 lg:col-span-3"
-        >
-          {filteredAnomalies.length === 0 ? (
-            <EmptyState
-              title="No matching anomalies"
-              description="Reset filters to view all detected campus incidents."
-              action={
-                <button
-                  onClick={resetFilters}
-                  className="rounded-md bg-[#0B1E36] px-3 py-1.5 text-xs font-medium text-white"
-                >
-                  Reset Filters
-                </button>
-              }
+      {/* Essential Filter Strip + Expandable Advanced Filters */}
+      <div className="ww-card p-3 space-y-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search building, circuit, or alert…"
+              aria-label="Search anomalies"
+              className="w-full rounded-md border border-[#E4E9ED] bg-white pl-8 pr-2.5 py-1.5 text-xs text-[#17263D]"
             />
-          ) : (
-            filteredAnomalies.map((a) => {
-              const isSelected = a.id === selectedAnomaly?.id;
-              return (
+          </div>
+
+          <select
+            value={globalBuildingId}
+            onChange={(e) => setGlobalBuildingId(e.target.value)}
+            aria-label="Filter anomalies by building"
+            className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D]"
+          >
+            <option value="ALL">Entire Campus (5 Blocks)</option>
+            {buildings.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setShowAllAnomalies((v) => !v)}
+            className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              showAllAnomalies
+                ? 'border-[#087F78] bg-[#087F78]/10 text-[#087F78]'
+                : 'border-[#E4E9ED] bg-[#F8FAFB] text-[#17263D] hover:bg-slate-100'
+            }`}
+          >
+            {showAllAnomalies
+              ? `Showing All (${filteredAnomalies.length})`
+              : `Show All (${filteredAnomalies.length})`}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowAdvancedFilters((v) => !v)}
+            aria-expanded={showAdvancedFilters}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E9ED] bg-[#F8FAFB] px-3 py-1.5 text-xs font-medium text-[#17263D] hover:bg-slate-100"
+          >
+            <Filter className="h-3.5 w-3.5 text-[#087F78]" />
+            Advanced Filters
+          </button>
+
+          {hasNarrowFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-xs font-medium text-[#087F78] hover:underline"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        {showAdvancedFilters && (
+          <div className="space-y-3 border-t border-[#E4E9ED] dark:border-slate-800 pt-3">
+            <div className="flex flex-wrap gap-1.5">
+              {ALL_CATEGORIES.map((cat) => {
+                const count = anomalies.filter((a) => a.category === cat).length;
+                const active = categoryFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setCategoryFilter(active ? 'ALL' : cat)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      active
+                        ? 'border-[#087F78] bg-[#087F78] text-white'
+                        : 'border-[#E4E9ED] bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>{cat}</span>
+                    <span className="font-mono text-[10px] opacity-80">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+              <select
+                value={severityFilter}
+                onChange={(e) => setSeverityFilter(e.target.value)}
+                aria-label="Filter anomalies by severity"
+                className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
+              >
+                <option value="ALL">All Severities</option>
+                {(['Critical', 'High', 'Medium', 'Low'] as AnomalySeverity[]).map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                aria-label="Filter anomalies by category"
+                className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
+              >
+                <option value="ALL">All 6 Categories</option>
+                {ALL_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Filter anomalies by review status"
+                className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
+              >
+                <option value="ALL">All Review Statuses</option>
+                {ALL_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                aria-label="Filter anomalies by date"
+                className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 font-mono text-xs text-[#17263D]"
+              >
+                <option value="ALL">All Dates</option>
+                {uniqueDates.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Main Master-Detail Investigation Console */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* B. Prioritised Anomaly List (4 cols) */}
+        <section
+          aria-label="Prioritised Anomaly List"
+          className="space-y-2.5 lg:col-span-4"
+        >
+          <div className="flex items-center justify-between px-1 text-xs text-slate-500">
+            <span className="font-semibold uppercase tracking-wider">
+              {showAllAnomalies || hasNarrowFilter
+                ? `Filtered Alerts (${displayedAnomalies.length})`
+                : `Top Priority (${displayedAnomalies.length} of ${filteredAnomalies.length})`}
+            </span>
+            {!showAllAnomalies && filteredAnomalies.length > displayedAnomalies.length && (
+              <button
+                type="button"
+                onClick={() => setShowAllAnomalies(true)}
+                className="font-medium text-[#087F78] hover:underline"
+              >
+                Show All
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1">
+            {displayedAnomalies.length === 0 ? (
+              <EmptyState
+                title="No matching anomalies"
+                description="Reset filters to inspect campus alerts."
+                action={
+                  <button
+                    onClick={resetFilters}
+                    className="rounded-md bg-[#17263D] px-3 py-1.5 text-xs font-medium text-white"
+                  >
+                    Reset Filters
+                  </button>
+                }
+              />
+            ) : (
+              displayedAnomalies.map((a) => {
+                const isSelected = a.id === selectedAnomaly?.id;
+                return (
                   <button
                     key={a.id}
                     onClick={() => {
                       setSelectedAnomalyId(a.id);
                       setShowAssignForm(false);
                     }}
-                    className={`ww-card w-full p-3 text-left transition-all ${
+                    className={`ww-card w-full p-3.5 text-left transition-all ${
                       isSelected
-                        ? 'border-[#087F78] bg-[#087F78]/[0.04] ring-2 ring-[#087F78]/20'
-                        : 'border-[#E4E9ED] bg-white hover:border-slate-300'
+                        ? 'border-[#087F78] bg-[#087F78]/[0.05] ring-2 ring-[#087F78]/20'
+                        : 'hover:border-slate-300'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="font-mono text-[10px] font-semibold text-slate-500 truncate">
-                        {a.detectionTimestamp.slice(5, 16).replace('T', ' ')} IST
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                        {a.buildingName} · {a.circuitName}
                       </span>
                       <SeverityBadge severity={a.severity} />
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[#17263D] leading-snug">
+                    <div className="mt-1.5 text-xs font-semibold text-[#17263D] dark:text-slate-100 leading-snug">
                       {a.title}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-600">
-                      {a.buildingName} · {a.circuitName}
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px]">
-                      <span className="rounded bg-[#F5F7F8] border border-[#E4E9ED] px-1.5 py-0.5 font-medium text-slate-700">
-                        {a.reviewStatus}
-                      </span>
-                      <span className="font-mono font-semibold text-amber-700">
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-mono font-semibold text-amber-700 dark:text-amber-400">
                         {a.category === 'Data-health anomalies'
                           ? `MISSING (${a.durationMinutes}m)`
-                          : `${a.observedDemandKw} vs ${a.expectedBaselineKw} kW`}
+                          : `${a.observedDemandKw} kW vs ${a.expectedBaselineKw} kW`}
                       </span>
+                      <span className="text-slate-500">{a.reviewStatus}</span>
                     </div>
                   </button>
-              );
-            })
-          )}
+                );
+              })
+            )}
+          </div>
         </section>
 
-        {/* CENTRE PANEL: Selected Anomaly Details, Energy Timeline & 7-Stage Evidence */}
-        <section aria-label="Selected Anomaly Evidence" className="space-y-4 lg:col-span-5">
-          {selectedAnomaly ? (
+        {/* C & D. Selected Anomaly Brief + Operational Context + Collapsed Technical Details (8 cols) */}
+        <section aria-label="Selected Anomaly Investigation" className="space-y-4 lg:col-span-8">
+          {selectedAnomaly && investigationBrief ? (
             <>
-              <div className="ww-card border-[#E4E9ED] bg-white p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E4E9ED] pb-3">
+              {/* C. Primary Judge-Friendly Investigation Brief */}
+              <div className="ww-card p-5 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E9ED] dark:border-slate-800 pb-4">
                   <div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-semibold text-slate-500">
-                        {selectedAnomaly.id}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-[#087F78] dark:text-teal-400">
+                        {selectedAnomaly.buildingName} · {selectedAnomaly.circuitName}
                       </span>
-                      <DataStatusBadge status={selectedAnomaly.sourceStatus} />
+                      <SeverityBadge severity={selectedAnomaly.severity} />
                       {hasApprovedOverride && (
                         <span className="rounded border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-900">
                           Approved Override Present
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-1 text-base font-semibold text-slate-900">
+                    <h2 className="mt-1.5 text-lg font-semibold text-[#17263D] dark:text-slate-100">
                       {selectedAnomaly.title}
                     </h2>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
-                      <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-800">
-                        {selectedAnomaly.category}
+                    <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      Category: <strong className="text-slate-700 dark:text-slate-200">{selectedAnomaly.category}</strong> · Status:{' '}
+                      <strong className="text-slate-700 dark:text-slate-200">{selectedAnomaly.reviewStatus}</strong> · Window:{' '}
+                      <span className="font-mono">
+                        {anomalyDate} {selectedAnomaly.timeWindowStart.slice(11, 16)}–{selectedAnomaly.timeWindowEnd.slice(11, 16)} IST
                       </span>
-                      <SeverityBadge severity={selectedAnomaly.severity} />
-                      <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-slate-700">
-                        Confidence: {selectedAnomaly.confidenceScore}%
-                      </span>
-                      <HealthBadge status={selectedAnomaly.meterHealth} />
                     </div>
                   </div>
                 </div>
 
-                {/* Evidence Presentation Grid (11 Required Fields) */}
-                <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
-                    <div className="text-[10px] uppercase text-slate-500">Detection Time</div>
-                    <div className="mt-0.5 font-mono font-semibold text-slate-900">
-                      {selectedAnomaly.detectionTimestamp.slice(0, 16).replace('T', ' ')} IST
-                    </div>
-                  </div>
-                  <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
-                    <div className="text-[10px] uppercase text-slate-500">Building &amp; Circuit</div>
-                    <div className="mt-0.5 font-semibold text-slate-900">
-                      {selectedAnomaly.buildingName}
-                    </div>
-                    <div className="text-[11px] text-slate-600">{selectedAnomaly.circuitName}</div>
-                  </div>
-                  <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
-                    <div className="text-[10px] uppercase text-slate-500">Meter &amp; Channel</div>
-                    <div className="mt-0.5 font-mono font-semibold text-slate-900">
-                      {selectedAnomaly.meterId}
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-600">
-                      {selectedAnomaly.channelId}
-                    </div>
-                  </div>
-                  <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
-                    <div className="text-[10px] uppercase text-slate-500">Duration &amp; Window</div>
-                    <div className="mt-0.5 font-mono font-semibold text-slate-900">
-                      {selectedAnomaly.durationMinutes} min
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-600">
-                      {selectedAnomaly.timeWindowStart.slice(11, 16)}–
-                      {selectedAnomaly.timeWindowEnd.slice(11, 16)} IST
-                    </div>
-                  </div>
-                  <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
-                    <div className="text-[10px] uppercase text-slate-500">
-                      Observed vs Expected kW
-                    </div>
-                    <div className="mt-0.5 font-mono font-semibold text-slate-900">
+                {/* Observed vs Expected Comparison Strip */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3.5">
+                    <div className="ww-label text-[10px]">Observed Load</div>
+                    <div className="mt-1 font-mono text-lg font-bold text-[#17263D] dark:text-slate-100">
                       {isDataHealth ? (
-                        <span className="text-red-700">MISSING (null ≠ 0 kW)</span>
+                        <span className="text-red-600">MISSING (null ≠ 0)</span>
                       ) : (
                         `${selectedAnomaly.observedDemandKw} kW`
-                      )}{' '}
-                      <span className="text-slate-400">vs</span>{' '}
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3.5">
+                    <div className="ww-label text-[10px]">Expected Energy Use</div>
+                    <div className="mt-1 font-mono text-lg font-bold text-slate-700 dark:text-slate-200">
                       {selectedAnomaly.expectedBaselineKw} kW
                     </div>
                   </div>
-                  <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
-                    <div className="text-[10px] uppercase text-slate-500">
-                      Deviation &amp; Energy Diff
-                    </div>
-                    <div className="mt-0.5 font-mono font-semibold text-orange-700">
+                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3.5">
+                    <div className="ww-label text-[10px]">Estimated Impact</div>
+                    <div className="mt-1 font-mono text-lg font-bold text-amber-700 dark:text-amber-400">
                       {isDataHealth
-                        ? 'Telemetry Gap'
-                        : `+${selectedAnomaly.deviationKw} kW (${selectedAnomaly.estimatedExcessKwh} kWh)`}
+                        ? `${selectedAnomaly.durationMinutes} min gap`
+                        : `+${selectedAnomaly.estimatedExcessKwh} kWh`}
                     </div>
                   </div>
                 </div>
 
-                {/* Human Investigation Action Controls */}
-                <div className="mt-4 border-t border-slate-200 pt-3">
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Investigation &amp; Triage Actions
+                {/* Three Key Questions + D. Operational Context */}
+                <div className="space-y-3 text-xs">
+                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-3.5">
+                    <div className="font-semibold text-[#17263D] dark:text-slate-100">
+                      1. What happened?
+                    </div>
+                    <p className="mt-1 leading-relaxed text-slate-700 dark:text-slate-300">
+                      {investigationBrief.whatHappened}
+                    </p>
                   </div>
+
+                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-3.5 space-y-2">
+                    <div className="font-semibold text-[#17263D] dark:text-slate-100">
+                      2. Why was it detected?
+                    </div>
+                    <p className="leading-relaxed text-slate-700 dark:text-slate-300">
+                      {investigationBrief.whyFlagged}
+                    </p>
+                    {/* D. Compact Operational Context Summary */}
+                    <div className="flex flex-wrap items-center gap-3 border-t border-[#E4E9ED] dark:border-slate-700 pt-2 text-[11px] text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1">
+                        <CalendarClock className="h-3.5 w-3.5 text-[#087F78]" />
+                        <strong>Schedule:</strong> {selectedAnomaly.timetableState}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5 text-slate-500" />
+                        <strong>Occupancy:</strong>{' '}
+                        <span className="font-mono">{selectedAnomaly.occupancyState}</span>
+                      </span>
+                      {matchingOverrides.length > 0 && (
+                        <span className="font-medium text-sky-700 dark:text-sky-300">
+                          Override: {matchingOverrides[0].start_time}–{matchingOverrides[0].end_time}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border border-teal-200/80 dark:border-teal-900 bg-teal-50/50 dark:bg-teal-950/30 p-3.5">
+                    <div className="flex items-center gap-1.5 font-semibold text-teal-950 dark:text-teal-200">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#087F78]" /> 3. What should happen next?
+                    </div>
+                    <p className="mt-1 leading-relaxed text-teal-900 dark:text-teal-300">
+                      {investigationBrief.operatorChecks[0] ?? 'Inspect physical load state and initiate review.'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Human Triage & Action Controls */}
+                <div className="border-t border-[#E4E9ED] dark:border-slate-800 pt-4">
                   {!permissions.canReviewAnomalies && (
                     <div className="mb-2.5 rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
-                      Role <strong>Viewer</strong> is read-only. Switch role in header to act.
+                      Role <strong>Viewer</strong> is read-only. Switch role in header to triage or assign.
                     </div>
                   )}
-                  <div className="flex flex-wrap gap-1.5 text-xs">
-                    <button
-                      onClick={() =>
-                        reviewAnomaly(
-                          selectedAnomaly,
-                          'Under Review',
-                          'Accepted for investigation'
-                        )
-                      }
-                      disabled={!permissions.canReviewAnomalies}
-                      className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40"
-                    >
-                      Accept for Investigation
-                    </button>
-                    <button
-                      onClick={() =>
-                        handleQuickDisposition(
-                          'Legitimate operation',
-                          'Confirmed legitimate campus operation during investigation.',
-                          'Update timetable / override record if recurring'
-                        )
-                      }
-                      disabled={!permissions.canCreateActions}
-                      className="rounded border border-teal-300 bg-teal-50 px-2.5 py-1 font-medium text-teal-900 hover:bg-teal-100 disabled:opacity-40"
-                    >
-                      Mark as Legitimate
-                    </button>
-                    <button
-                      onClick={() =>
-                        reviewAnomaly(selectedAnomaly, 'Dismissed', 'Dismissed during triage')
-                      }
-                      disabled={!permissions.canReviewAnomalies}
-                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                    >
-                      <XCircle className="h-3 w-3" /> Dismiss
-                    </button>
-                    <button
-                      onClick={() =>
-                        handleQuickDisposition(
-                          'Needs more information',
-                          'Requires field confirmation of room occupancy or circuit breaker state.',
-                          'Verify physical space status and circuit mapping'
-                        )
-                      }
-                      disabled={!permissions.canCreateActions}
-                      className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2.5 py-1 font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-40"
-                    >
-                      <HelpCircle className="h-3 w-3" /> Request More Info
-                    </button>
-                    {!linkedAction && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap gap-1.5">
                       <button
-                        onClick={() => setShowAssignForm((v) => !v)}
-                        disabled={!permissions.canCreateActions}
-                        className="inline-flex items-center gap-1 rounded bg-[#0B1E36] px-2.5 py-1 font-medium text-white hover:bg-slate-800 disabled:opacity-40"
+                        onClick={() =>
+                          reviewAnomaly(
+                            selectedAnomaly,
+                            'Under Review',
+                            'Accepted for investigation'
+                          )
+                        }
+                        disabled={!permissions.canReviewAnomalies}
+                        className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 font-medium text-[#17263D] hover:bg-slate-50 disabled:opacity-40"
                       >
-                        <UserCheck className="h-3 w-3 text-teal-300" /> Assign to Operator
+                        Accept for Investigation
                       </button>
-                    )}
+                      <button
+                        onClick={() =>
+                          handleQuickDisposition(
+                            'Legitimate operation',
+                            'Confirmed legitimate campus operation during investigation.',
+                            'Update timetable / override record if recurring'
+                          )
+                        }
+                        disabled={!permissions.canCreateActions}
+                        className="rounded-md border border-teal-300 bg-teal-50 px-2.5 py-1.5 font-medium text-teal-900 hover:bg-teal-100 disabled:opacity-40"
+                      >
+                        Mark as Legitimate
+                      </button>
+                      <button
+                        onClick={() =>
+                          reviewAnomaly(selectedAnomaly, 'Dismissed', 'Dismissed during triage')
+                        }
+                        disabled={!permissions.canReviewAnomalies}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        <XCircle className="h-3 w-3" /> Dismiss
+                      </button>
+                      <button
+                        onClick={() =>
+                          handleQuickDisposition(
+                            'Needs more information',
+                            'Requires field confirmation of room occupancy or circuit breaker state.',
+                            'Verify physical space status and circuit mapping'
+                          )
+                        }
+                        disabled={!permissions.canCreateActions}
+                        className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-40"
+                      >
+                        <HelpCircle className="h-3 w-3" /> Request Info
+                      </button>
+                      {!linkedAction && (
+                        <button
+                          onClick={() => setShowAssignForm((v) => !v)}
+                          disabled={!permissions.canCreateActions}
+                          className="inline-flex items-center gap-1 rounded-md bg-[#17263D] px-2.5 py-1.5 font-medium text-white hover:bg-[#213554] disabled:opacity-40"
+                        >
+                          <UserCheck className="h-3 w-3 text-teal-300" /> Assign Operator
+                        </button>
+                      )}
+                    </div>
+
                     <button
                       onClick={() => navigate('/actions')}
-                      className="inline-flex items-center gap-1 rounded bg-teal-600 px-2.5 py-1 font-medium text-white hover:bg-teal-500"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#087F78] px-3.5 py-1.5 font-semibold text-white hover:bg-[#066963]"
                     >
-                      <ClipboardList className="h-3 w-3" /> Open Action Workspace{' '}
-                      <ArrowRight className="h-3 w-3" />
+                      <ClipboardList className="h-3.5 w-3.5" /> Open Action Workspace
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                </div>
 
-                {/* Operator Assignment Form */}
-                {showAssignForm && !linkedAction && (
-                  <form
-                    onSubmit={handleSubmitAssign}
-                    className="mt-4 space-y-2.5 rounded-md border border-teal-200 bg-teal-50/40 p-3.5 text-xs"
-                  >
-                    <div className="font-semibold text-slate-900">
-                      Assign Corrective Action (Human-in-the-Loop)
-                    </div>
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {showAssignForm && !linkedAction && (
+                    <form
+                      onSubmit={handleSubmitAssign}
+                      className="mt-4 space-y-2.5 rounded-md border border-teal-200 bg-teal-50/40 p-3.5 text-xs"
+                    >
+                      <div className="font-semibold text-slate-900">
+                        Assign Corrective Action (Human-in-the-Loop)
+                      </div>
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-slate-600">Disposition</label>
+                          <select
+                            value={disposition}
+                            onChange={(e) => setDisposition(e.target.value as ActionDisposition)}
+                            className="w-full rounded border border-slate-300 bg-white px-2 py-1"
+                          >
+                            <option value="Valid issue">Valid issue</option>
+                            <option value="Legitimate operation">Legitimate operation</option>
+                            <option value="False alert">False alert</option>
+                            <option value="Needs more information">Needs more information</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-slate-600">Action Owner</label>
+                          <input
+                            type="text"
+                            required
+                            value={owner}
+                            onChange={(e) => setOwner(e.target.value)}
+                            className="w-full rounded border border-slate-300 bg-white px-2 py-1"
+                          />
+                        </div>
+                      </div>
                       <div>
-                        <label className="mb-1 block text-slate-600">Disposition</label>
+                        <label className="mb-1 block text-slate-600">Recommended Action</label>
                         <select
-                          value={disposition}
-                          onChange={(e) => setDisposition(e.target.value as ActionDisposition)}
+                          value={recommendedAction}
+                          onChange={(e) => setRecommendedAction(e.target.value)}
                           className="w-full rounded border border-slate-300 bg-white px-2 py-1"
                         >
-                          <option value="Valid issue">Valid issue</option>
-                          <option value="Legitimate operation">Legitimate operation</option>
-                          <option value="False alert">False alert</option>
-                          <option value="Needs more information">Needs more information</option>
+                          {RECOMMENDED_CORRECTIVE_ACTIONS.map((act) => (
+                            <option key={act} value={act}>
+                              {act}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-slate-600">Action Owner</label>
+                        <label className="mb-1 block text-slate-600">Reason</label>
                         <input
                           type="text"
                           required
-                          value={owner}
-                          onChange={(e) => setOwner(e.target.value)}
+                          value={dispositionReason}
+                          onChange={(e) => setDispositionReason(e.target.value)}
                           className="w-full rounded border border-slate-300 bg-white px-2 py-1"
                         />
                       </div>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-slate-600">Recommended Action</label>
-                      <select
-                        value={recommendedAction}
-                        onChange={(e) => setRecommendedAction(e.target.value)}
-                        className="w-full rounded border border-slate-300 bg-white px-2 py-1"
-                      >
-                        {RECOMMENDED_CORRECTIVE_ACTIONS.map((act) => (
-                          <option key={act} value={act}>
-                            {act}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-slate-600">Reason</label>
-                      <input
-                        type="text"
-                        required
-                        value={dispositionReason}
-                        onChange={(e) => setDispositionReason(e.target.value)}
-                        className="w-full rounded border border-slate-300 bg-white px-2 py-1"
-                      />
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowAssignForm(false)}
-                        className="rounded border border-slate-300 bg-white px-2.5 py-1"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="rounded bg-teal-600 px-3 py-1 font-medium text-white"
-                      >
-                        Create &amp; Assign
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-
-              {/* Focused Energy Timeline */}
-              <ChartCard
-                title={`Circuit Timeline — ${selectedAnomaly.circuitName}`}
-                subtitle="Observed vs expected demand (red triangles indicate MISSING/STALE telemetry, never zero)"
-                unit="kW"
-                dateRangeLabel={`${anomalyDate} IST`}
-                status="SIMULATED"
-                exportFileName={`wattwise_${selectedAnomaly.id}_timeline`}
-              >
-                {(bind) => (
-                  <EChartsWrapper
-                    option={anomalyTimelineOption}
-                    height={225}
-                    onChartReady={bind}
-                  />
-                )}
-              </ChartCard>
-
-              {/* Technical Evidence Timeline & Methodology (Progressive Disclosure) */}
-              <DisclosureSection
-                title="Technical Evidence Timeline &amp; Detection Details"
-                subtitle="Full 7-stage investigation log, meter mapping confidence, and detection timestamps"
-                badge="7 Stages"
-                defaultOpen={false}
-              >
-                <IncidentEvidenceTimeline
-                  anomaly={selectedAnomaly}
-                  matchingSchedules={matchingSchedules}
-                  matchingOverrides={matchingOverrides}
-                  linkedAction={linkedAction}
-                  linkedVerification={linkedVerification}
-                />
-              </DisclosureSection>
-            </>
-          ) : (
-            <EmptyState
-              title="No Anomaly Selected"
-              description="Select an alert from the inbox on the left to begin investigation."
-            />
-          )}
-        </section>
-
-        {/* RIGHT PANEL: Operational Context & 5-Part AI Explanation */}
-        <section aria-label="Operational Context and AI Brief" className="space-y-4 lg:col-span-4">
-          {selectedAnomaly && (
-            <>
-              {/* Operational Context Card */}
-              <div className="ww-card border-[#E4E9ED] bg-white p-4 space-y-3 text-xs">
-                <div className="flex items-center justify-between border-b border-[#E4E9ED] pb-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    Operational Context
-                  </h3>
-                  <DataStatusBadge status="SIMULATED" />
-                </div>
-
-                {/* Timetable & Approved Overrides */}
-                <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                      <CalendarClock className="h-3.5 w-3.5 text-teal-600" /> Timetable State
-                    </span>
-                    <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
-                        hasApprovedOverride
-                          ? 'bg-sky-100 text-sky-900'
-                          : selectedAnomaly.timetableState === 'Unscheduled / After-Hours'
-                            ? 'bg-orange-100 text-orange-800'
-                            : 'bg-teal-100 text-teal-800'
-                      }`}
-                    >
-                      {selectedAnomaly.timetableState}
-                    </span>
-                  </div>
-                  {matchingOverrides.length > 0 ? (
-                    <div className="mt-1.5 rounded border border-sky-200 bg-sky-50 px-2 py-1.5 text-[11px] text-sky-900">
-                      <strong>Approved Override:</strong> {matchingOverrides[0].start_time}–
-                      {matchingOverrides[0].end_time} ({matchingOverrides[0].reason})
-                    </div>
-                  ) : matchingSchedules.length > 0 ? (
-                    <div className="mt-1.5 text-[11px] text-slate-600">
-                      {matchingSchedules.slice(0, 2).map((s) => (
-                        <div key={s.id}>
-                          • {s.start_time}–{s.end_time}: {s.room_or_area} ({s.session_type})
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mt-1 text-[11px] text-slate-500">
-                      No scheduled classes or approved overrides on {anomalyDate}.
-                    </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowAssignForm(false)}
+                          className="rounded border border-slate-300 bg-white px-2.5 py-1"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="rounded bg-[#087F78] px-3 py-1 font-medium text-white"
+                        >
+                          Create &amp; Assign
+                        </button>
+                      </div>
+                    </form>
                   )}
                 </div>
+              </div>
 
-                {/* Occupancy Context */}
-                <div className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 p-3">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                      <Users className="h-3.5 w-3.5 text-slate-600" /> Occupancy Context
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      Coarse privacy-preserving zone state
-                    </div>
-                  </div>
-                  <span className="rounded bg-white border border-slate-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-900">
-                    {selectedAnomaly.occupancyState}
-                  </span>
-                </div>
-
-                {/* Technical Meter Health & Mapping Confidence (Progressive Disclosure) */}
-                <DisclosureSection
-                  title="Connected Area Mapping &amp; Meter Health"
-                  subtitle={`Meter: ${selectedAnomaly.meterId} · Confidence: ${selectedAnomaly.confidenceScore}%`}
-                  defaultOpen={false}
+              {/* Collapsed Technical Section 1: Telemetry Timeline */}
+              <DisclosureSection
+                title="Telemetry Timeline (24h Circuit Load Profile)"
+                subtitle={`Observed vs expected demand on ${selectedAnomaly.circuitName} (${anomalyDate} IST)`}
+                badge="Chart (kW)"
+                toggleLabel={{ closed: 'Show Timeline', open: 'Hide Timeline' }}
+                defaultOpen={false}
+              >
+                <ChartCard
+                  title={`Circuit Timeline — ${selectedAnomaly.circuitName}`}
+                  subtitle="Red triangles mark MISSING/STALE telemetry (never coerced to zero)"
+                  unit="kW"
+                  dateRangeLabel={`${anomalyDate} IST`}
+                  status="SIMULATED"
+                  exportFileName={`wattwise_${selectedAnomaly.id}_timeline`}
                 >
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
-                      <div className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                        <Cpu className="h-3 w-3" /> Meter Health
+                  {(bind) => (
+                    <EChartsWrapper
+                      option={anomalyTimelineOption}
+                      height={225}
+                      onChartReady={bind}
+                    />
+                  )}
+                </ChartCard>
+              </DisclosureSection>
+
+              {/* Collapsed Technical Section 2: 7-Stage Evidence, Diagnostics & Detailed Metadata */}
+              <DisclosureSection
+                title="Technical Evidence, Diagnostics &amp; 7-Stage History"
+                subtitle="Full supporting evidence, unknowns, meter/channel diagnostics, mapping confidence, and timetable log"
+                badge={`${selectedAnomaly.id} · ${selectedAnomaly.confidenceScore}% Confidence`}
+                toggleLabel={{ closed: 'Show Technical Details', open: 'Hide Details' }}
+                defaultOpen={false}
+              >
+                <div className="space-y-5">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+                    <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-2.5">
+                      <div className="inline-flex items-center gap-1 text-[10px] uppercase text-slate-500">
+                        <Cpu className="h-3 w-3" /> Meter / Channel
                       </div>
+                      <div className="mt-1 font-mono font-semibold text-[#17263D] dark:text-slate-100">
+                        {selectedAnomaly.meterId}
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-500">
+                        {selectedAnomaly.channelId}
+                      </div>
+                    </div>
+                    <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-2.5">
+                      <div className="text-[10px] uppercase text-slate-500">Meter Health</div>
                       <div className="mt-1">
                         <HealthBadge status={selectedAnomaly.meterHealth} />
                       </div>
                     </div>
-                    <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5">
-                      <div className="inline-flex items-center gap-1 text-[11px] text-slate-500" title="Technical term: Circuit Mapping Confidence">
+                    <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-2.5">
+                      <div className="inline-flex items-center gap-1 text-[10px] uppercase text-slate-500">
                         <ShieldCheck className="h-3 w-3" /> Area Mapping
                       </div>
-                      <div className="mt-1 font-mono text-xs font-semibold text-slate-900">
+                      <div className="mt-1 font-mono font-semibold text-[#17263D] dark:text-slate-100">
                         {selectedAnomaly.confidenceScore}%
                       </div>
                       <div className="text-[10px] text-slate-500">
                         {selectedAnomaly.mappingStatus}
                       </div>
                     </div>
-                  </div>
-                </DisclosureSection>
-              </div>
-
-              {/* 5-Question AI Explanation Panel */}
-              {investigationBrief && (
-                <div className="ww-card border-[#E4E9ED] bg-white p-4 space-y-3 text-xs">
-                  <div className="flex items-center justify-between border-b border-[#E4E9ED] pb-2">
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles className="h-4 w-4 text-[#087F78]" />
-                      <h3 className="ww-label">
-                        AI Investigation Brief
-                      </h3>
+                    <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-2.5">
+                      <div className="text-[10px] uppercase text-slate-500">Detection Time</div>
+                      <div className="mt-1 font-mono font-semibold text-[#17263D] dark:text-slate-100">
+                        {selectedAnomaly.detectionTimestamp.slice(0, 16).replace('T', ' ')}
+                      </div>
+                      <div className="text-[10px] text-slate-500">Duration: {selectedAnomaly.durationMinutes} min</div>
                     </div>
-                    <DataStatusBadge status="SIMULATED" labelSuffix="LOCAL FALLBACK" />
                   </div>
 
-                  <div>
-                    <div className="font-semibold text-slate-900">1. What happened?</div>
-                    <p className="mt-0.5 text-slate-700 leading-relaxed">
-                      {investigationBrief.whatHappened}
-                    </p>
-                  </div>
-
-                  <div>
-                    <div className="font-semibold text-slate-900">2. Why was it flagged?</div>
-                    <p className="mt-0.5 text-slate-700 leading-relaxed">
-                      {investigationBrief.whyFlagged}
-                    </p>
-                  </div>
-
-                  <div>
-                    <div className="font-semibold text-slate-900">
-                      3. What supporting evidence exists?
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 text-xs">
+                    <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-3">
+                      <div className="font-semibold text-[#17263D] dark:text-slate-100">
+                        Supporting Evidence Checklist
+                      </div>
+                      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-slate-700 dark:text-slate-300">
+                        {investigationBrief.supportingEvidence.map((item, idx) => (
+                          <li key={idx}>{item}</li>
+                        ))}
+                      </ul>
                     </div>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-700">
-                      {investigationBrief.supportingEvidence.map((item, idx) => (
-                        <li key={idx}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="rounded-md border border-amber-200 bg-amber-50/60 p-2.5">
-                    <div className="flex items-center gap-1 font-semibold text-amber-950">
-                      <AlertTriangle className="h-3.5 w-3.5 text-amber-600" /> 4. What is still
-                      unknown?
+                    <div className="rounded-md border border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/30 p-3">
+                      <div className="font-semibold text-amber-950 dark:text-amber-200">
+                        Remaining Unknowns &amp; Disclaimers
+                      </div>
+                      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-amber-900 dark:text-amber-300">
+                        {investigationBrief.stillUnknown.map((item, idx) => (
+                          <li key={idx}>{item}</li>
+                        ))}
+                      </ul>
+                      <p className="mt-2 border-t border-amber-200/70 pt-1.5 text-[10px] text-amber-800 dark:text-amber-400">
+                        {investigationBrief.disclaimer}
+                      </p>
                     </div>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-amber-900">
-                      {investigationBrief.stillUnknown.map((item, idx) => (
-                        <li key={idx}>{item}</li>
-                      ))}
-                    </ul>
                   </div>
 
-                  <div className="rounded-md border border-teal-200 bg-teal-50/50 p-2.5">
-                    <div className="flex items-center gap-1 font-semibold text-teal-950">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-teal-600" /> 5. What should the
-                      operator check?
-                    </div>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-teal-900">
-                      {investigationBrief.operatorChecks.map((item, idx) => (
-                        <li key={idx}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="border-t border-slate-100 pt-2 text-[10px] text-slate-500">
-                    {investigationBrief.disclaimer}
-                  </div>
+                  <IncidentEvidenceTimeline
+                    anomaly={selectedAnomaly}
+                    matchingSchedules={matchingSchedules}
+                    matchingOverrides={matchingOverrides}
+                    linkedAction={linkedAction}
+                    linkedVerification={linkedVerification}
+                  />
                 </div>
-              )}
+              </DisclosureSection>
             </>
+          ) : (
+            <EmptyState
+              title="No Anomaly Selected"
+              description="Select an alert from the prioritised list on the left to inspect its brief."
+            />
           )}
         </section>
       </div>

@@ -49,47 +49,48 @@ const SEV_RANK: Record<AnomalySeverity, number> = {
 };
 
 function BuildingThumbnail({ buildingId, active }: { buildingId: string; active: boolean }) {
-  const accent = active ? '#087F78' : '#159B77';
-  const stroke = '#17263D';
+  const accent = active ? 'var(--ww-accent)' : 'var(--ww-accent-secondary)';
+  const stroke = 'var(--ww-text-primary)';
+  const fillBg = 'var(--ww-surface)';
   // Clean architectural silhouette thumbnails reflecting each campus block's 3D form (illustrative)
   const renderShape = () => {
     switch (buildingId) {
       case 'BLD-ACA':
         return (
           <g stroke={stroke} strokeWidth="1.25" fill="none">
-            <path d="M12 34 L12 14 L28 14 L28 20 L48 20 L48 12 L68 12 L68 34 Z" fill="#FFFFFF" />
-            <rect x="16" y="18" width="8" height="4" fill={accent} fillOpacity="0.22" stroke="none" />
-            <rect x="52" y="16" width="12" height="5" fill={accent} fillOpacity="0.22" stroke="none" />
+            <path d="M12 34 L12 14 L28 14 L28 20 L48 20 L48 12 L68 12 L68 34 Z" fill={fillBg} />
+            <rect x="16" y="18" width="8" height="4" fill={accent} fillOpacity="0.26" stroke="none" />
+            <rect x="52" y="16" width="12" height="5" fill={accent} fillOpacity="0.26" stroke="none" />
             <line x1="20" y1="26" x2="60" y2="26" strokeOpacity="0.35" />
           </g>
         );
       case 'BLD-BSN':
         return (
           <g stroke={stroke} strokeWidth="1.25" fill="none">
-            <rect x="20" y="12" width="40" height="22" rx="1" fill="#FFFFFF" />
+            <rect x="20" y="12" width="40" height="22" rx="1" fill={fillBg} />
             <path d="M32 12 L40 7 L48 12" stroke={accent} />
-            <rect x="26" y="16" width="28" height="12" fill={accent} fillOpacity="0.16" stroke="none" />
+            <rect x="26" y="16" width="28" height="12" fill={accent} fillOpacity="0.22" stroke="none" />
           </g>
         );
       case 'BLD-CVR':
         return (
           <g stroke={stroke} strokeWidth="1.25" fill="none">
-            <path d="M10 26 Q40 8 70 26 L70 34 Q40 18 10 34 Z" fill="#FFFFFF" />
+            <path d="M10 26 Q40 8 70 26 L70 34 Q40 18 10 34 Z" fill={fillBg} />
             <path d="M16 27 Q40 13 64 27" stroke={accent} strokeWidth="1.5" />
           </g>
         );
       case 'BLD-ARC':
         return (
           <g stroke={stroke} strokeWidth="1.25" fill="none">
-            <path d="M12 22 L24 14 L24 22 L36 14 L36 22 L48 14 L48 22 L66 22 L66 34 L12 34 Z" fill="#FFFFFF" />
+            <path d="M12 22 L24 14 L24 22 L36 14 L36 22 L48 14 L48 22 L66 22 L66 34 L12 34 Z" fill={fillBg} />
             <line x1="16" y1="27" x2="62" y2="27" stroke={accent} strokeWidth="1.5" />
           </g>
         );
       default:
         return (
           <g stroke={stroke} strokeWidth="1.25" fill="none">
-            <path d="M18 34 L18 19 Q40 7 62 19 L62 34 Z" fill="#FFFFFF" />
-            <rect x="25" y="22" width="30" height="6" fill={accent} fillOpacity="0.2" stroke="none" />
+            <path d="M18 34 L18 19 Q40 7 62 19 L62 34 Z" fill={fillBg} />
+            <rect x="25" y="22" width="30" height="6" fill={accent} fillOpacity="0.24" stroke="none" />
           </g>
         );
     }
@@ -401,57 +402,29 @@ export const CampusOverviewPage: React.FC = () => {
         />
       </div>
 
-      {/* Interactive 3D Campus Digital Twin */}
-      <section className="ww-card border-[#E4E9ED] bg-white p-4 sm:p-5">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-[#087F78]">
-              WATTWISE CAMPUS INTELLIGENCE
-            </div>
-            <p className="mt-0.5 text-sm font-medium text-[#17263D]">
-              Explore your campus. Identify energy anomalies. Understand performance at building level.
-            </p>
-          </div>
-          <Link
-            to="/explorer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#087F78] hover:underline"
-          >
-            Open Full 3D Explorer <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="flex h-[380px] sm:h-[460px] lg:h-[520px] items-center justify-center rounded-lg border border-[#E4E9ED] bg-[#F5F7F8] text-xs font-medium text-slate-600">
-              Loading 3D Campus Digital Twin…
-            </div>
-          }
-        >
-          <Campus3DViewer
-            heightClass="h-[380px] sm:h-[460px] lg:h-[520px] xl:h-[560px]"
-            selectedBuildingId={globalBuildingId === 'ALL' ? null : globalBuildingId}
-            onSelectBuildingExternal={(id) => setGlobalBuildingId(id ?? 'ALL')}
-          />
-        </Suspense>
-      </section>
-
       {/* Section A: Campus Energy Performance (One Clear 7-Day Chart) */}
       <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="ww-section-heading">
-              Campus Energy Performance
-            </h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="ww-section-heading">Campus Energy Performance</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Actual consumption vs Expected Energy Use across {selectedBuildingName} ({dateRangeLabel})
             </p>
           </div>
-          <Link
-            to="/monitoring"
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#087F78] hover:underline"
-          >
-            Open Energy Monitoring <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/explorer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#087F78] hover:underline"
+            >
+              3D Campus Twin <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              to="/monitoring"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#087F78] hover:underline"
+            >
+              Energy Monitoring <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
         <Suspense fallback={<LoadingIndicator label="Loading seven-day energy chart…" />}>
           <AdvancedEnergyTimelineChart
@@ -686,36 +659,57 @@ export const CampusOverviewPage: React.FC = () => {
         </section>
       </div>
 
-      {/* Progressive Disclosure: Secondary Technical Details & Quick Utilities */}
+      {/* Progressive Disclosure: Interactive 3D Campus Twin, Block Comparison & Workflows */}
       <DisclosureSection
-        title="Advanced Building Comparison, Connectivity & Quick Workflows"
-        subtitle="Expand to view detailed block comparison bar charts, device connection matrix, and presentation triggers."
-        badge={`${dataQuality.overallCompletenessPct}% Reading Availability`}
+        title="Interactive 3D Campus Twin, Building Comparison & Quick Workflows"
+        subtitle="Expand to inspect the live 3D campus digital twin on this page, compare blocks, or jump to verification workflows."
+        badge={`5 Blocks · ${dataQuality.overallCompletenessPct}% Availability`}
+        toggleLabel={{ closed: 'Show 3D & Technical Details', open: 'Hide Details' }}
       >
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
-            <span className="font-semibold text-slate-700">Quick Operational Shortcuts:</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 text-xs">
+            <span className="font-semibold text-slate-700 dark:text-slate-200">Quick Operational Shortcuts:</span>
             <div className="flex flex-wrap gap-2">
               <button
+                onClick={() => navigate('/explorer')}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <Building2 className="h-3.5 w-3.5 text-[#087F78]" /> Full 3D Explorer
+              </button>
+              <button
                 onClick={() => navigate('/mv-engine')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <FlaskConical className="h-3.5 w-3.5 text-teal-600" /> Savings Verification (M&amp;V)
               </button>
               <button
                 onClick={() => navigate('/hardware')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <Cpu className="h-3.5 w-3.5 text-sky-600" /> Infrastructure &amp; Health ({meters.length} Meters)
               </button>
               <button
                 onClick={() => navigate('/demo-controls')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <Sliders className="h-3.5 w-3.5 text-slate-600" /> Demo Control Centre
               </button>
             </div>
           </div>
+
+          <Suspense
+            fallback={
+              <div className="flex h-[360px] items-center justify-center rounded-lg border border-[#E4E9ED] bg-[#F5F7F8] text-xs font-medium text-slate-600">
+                Loading 3D Campus Digital Twin…
+              </div>
+            }
+          >
+            <Campus3DViewer
+              heightClass="h-[380px] sm:h-[440px]"
+              selectedBuildingId={globalBuildingId === 'ALL' ? null : globalBuildingId}
+              onSelectBuildingExternal={(id) => setGlobalBuildingId(id ?? 'ALL')}
+            />
+          </Suspense>
 
           <ChartCard
             title="Building Observed vs Expected Energy Comparison"

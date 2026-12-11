@@ -1,0 +1,58 @@
+# WattWise — Phase F: Product Simplification & Judge-Friendly Presentation Report
+
+**Status:** Complete & Verified  
+**Campus Identity:** WattWise Demo Campus (`Academic Block`, `BSN Block`, `CV Raman Block`, `Architecture Block`, `Silver Jubilee Block`)  
+**Data Mode:** `SIMULATED` (all synthetic circuits, schedules, AI fallback explanations, financial estimates, and counterfactual verifications remain demonstration-only records)
+
+---
+
+## 1. Global Information-Density Audit (Before vs After)
+
+Across all routes prior to Phase F, pages exposed secondary analytics charts, raw Modbus registers, full workflow transition matrices, lifecycle tier grids, and detailed metadata simultaneously above the fold. Phase F reorganized the presentation layer around **progressive disclosure** without removing a single route, metric, calculation, role restriction, or audit trail:
+
+| Module | Information Density Problem Identified | Before / After Presentation Decision | Moved into Expandable `<DisclosureSection>` / Controls |
+| :--- | :--- | :--- | :--- |
+| **Shared UI (`F1`)** | Inline headers used oversized status badges; `<DisclosureSection>` lacked controlled toggle hints. | Upgraded `DisclosureSection` (`open`, `onOpenChange`, `toggleLabel`), exported from `src/components/ui/index.ts`, compacted `PageHeader` badge sizing (`xs`). | Technical tables, secondary charts, and raw logs standardized behind consistent `Show ... / Hide ...` toggles. |
+| **Campus Overview (`F2`)** | Full `560px` 3D viewport sat above the 7-day trend chart and building cards, delaying executive 5-second comprehension. | Lead with **5 Primary KPIs**, **1 seven-day Campus Energy Performance chart**, **5 Building Summary Cards**, **Top 3 Priority Issues**, and **Concise Savings Overview** upfront. | **Interactive 3D Campus Twin**, Building Observed vs Expected Bar Chart, and operational quick shortcuts moved below primary dashboard into expandable `Interactive 3D Campus Twin, Building Comparison & Quick Workflows`. |
+| **3D Campus Explorer (`F2`)** | Simultaneous 3 top-left status pills, 11 top-right toolbar buttons, 13+ bottom mode/layer toggles, and all 5 meter badges overlapping building labels. | Simplified top-left HUD to 1 pill (`SIMULATED · North ↑`), condensed camera bar to 1 clean row + `More ▾` popover, hid fine layer toggles behind a collapsible `Layers ▾` button, and stopped displaying all meter badges simultaneously (badges show on select/hover or Meters/Power Info view). | Deep Floor → Area → Circuit → Channel tree, Modbus meters table, and 2D Logical Block Schematic moved into collapsible sections below the selected building trend. |
+| **Energy Monitoring (`F2`)** | Showed shared/dedicated filter, 20-circuit selector, 4 metadata boxes, AND 5 simultaneous ECharts charts upfront. | Lead strictly with **Building Selector**, **4 Key KPIs** (`Seven-Day Consumption`, `Current Demand`, `Peak Demand`, `Expected Energy Use`), and **1 Primary Timeline Chart**. | Circuit selector list, Shared/Dedicated filter, CT/Modbus details, and 4 additional comparison charts moved into 2 collapsed sections. |
+| **Anomaly Detection (`F3`)** | Exposed 6 category pills + 6 filter selects + 11 evidence fields + timeline + 7-stage audit + all AI boxes at once; initial selection wasn't Critical-first. | Added **3 Summary KPIs** (`Critical`, `High-Priority`, `Other`), prioritised top-6 inbox sorted Critical/High first with **Show All**, clean Operational Context summary, and **3-Question Investigation Brief** + human triage controls + `Open Action Workspace ->`. | Category pills & granular Severity/Category/Status/Date dropdowns inside `Advanced Filters`; 24h Circuit Chart inside `Telemetry Timeline`; 7-stage history, meter diagnostics & full checklist inside `Technical Evidence, Diagnostics & 7-Stage History`. |
+| **AI Insights (`F3`)** | Top security architecture notice and a single generic anomaly viewer above exposed experimental ML cards. | Lead with **Three Most Important Findings** cards, clearly distinguishing **Supporting Evidence**, **System Interpretation**, **Suggested Next Investigation**, and **Unknown Information**. | Interactive JSON log explorer + Gemini proxy boundary inside `Full Explanation Explorer`; XGBoost & Isolation Forest placeholders (`PROPOSED · DEMO ESTIMATE`) collapsed below. |
+| **Action Workspace (`F4`)** | 1,171 lines showing full guardrail banner, 8 queue pills + 5 filters, 6 metadata cards, 2 advisory/accountability boxes, and all 8 workflow buttons simultaneously. | Lead with **3 Primary Summary Cards** (`Pending`, `In Progress`, `Completed`), simplified **4 tabs** (`All`, `Pending`, `In Progress`, `Completed`), **Responsible Person**, **Priority**, **Status**, **Recommended Next Step**, and sequential **context-aware approval/completion gate** (`validateActionTransition` unchanged). | Granular 7-stage queue, Priority/Owner/Overdue filters inside `Filters`; extended timestamps & check bullets inside `System Recommendation Details, Notes & Extended Metadata`; 9-stage timeline + audit log inside `Approval History & Audit Trail`. |
+| **Green Ledger & Savings Passports (`F5`)** | Showed duplicate 5-tier grids, 2 charts, and complete audit table together; dense Passport registry cards. | Lead Ledger with **3 Primary Metrics** (Verified Demo kWh, Financial Impact, Verified Records — never mixed with Potential/Estimated/Inconclusive), **1 compact Lifecycle Strip**, and **max 5 Recent Savings Records**. Passport cards simplified to ID, Building, Difference, Status, Date, and `View Details`. | Formula breakdown (`Adj. Baseline − Post-Action`) & carbon inputs in collapsed section 1; tier/CO2 charts, full filterable table, and CSV export in collapsed section 2. |
+| **Reports (`F6`)** | Split across 5 tabs without building/date selectors. | Consolidated into **3 Major Categories** (`1. Energy Performance`, `2. Anomaly & Corrective Actions`, `3. Verified Savings Report`) with unified Building & Date Range selectors + Print/CSV. | Per-building comparison, connected areas CSV, complete corrective action approval table, and full tier ledger table moved into expandable disclosures per tab. |
+| **Infrastructure & Data Quality (`F6`)** | Gateway cards dumped Modbus/RS485/firmware fields and Packet Loss chart upfront; Data Quality dumped 5 KPIs + 8 taxonomy tiles + 20-row table + raw log. | `Infrastructure & Health` opens with **4 Health Summary KPIs** (`Gateway Health`, `Meter Health`, `Reading Availability`, `Connectivity Issues`) and clean gateway cards. `Data Quality` opens with **4 Summary KPIs** + **Reading Availability Chart**. | RS485/Modbus config, buffer/packet-loss chart & 15-meter table collapsed in `HardwareGatewayPage`; 8-type taxonomy, channel matrix & immutable raw ingestion log collapsed in `DataQualityPage`. |
+| **Demo Control Centre (`F6`)** | Exposed 6 simultaneous scenario cards, building dropdown, clock controls, simulation snapshot, and log at once. | Focused **Scenario Selector + Plain-Language Description + Start Scenario + Reset Demo + Simulation Status** upfront. | Target building selector, clock fast-forward (`+1h`/`+4h`), Pause/Resume, `Simulate Corrective Action`, and Session Injection History tucked into `Advanced Simulation Controls & Injection Parameters`. |
+| **Presentation Mode (`F7`)** | Covered 12 verbose steps with stacked badges and annotation boxes. | Aligned to **exact 9-step judge sequence** (`1. Campus Overview` → `9. Green Ledger`) with larger titles, single-sentence narrative, minimal controls, and clean 9-step highlight rail (`Step 8` opens `PASS-WW-001`). | Sidebar, header, and secondary navigation remain hidden during Presentation Mode. |
+
+---
+
+## 2. Modified Components Inventory
+
+- [DisclosureSection.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/components/ui/DisclosureSection.tsx) & [index.ts](file:///c:/Users/ayank/Coding/projects/wattwise/src/components/ui/index.ts)
+- [PageHeader.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/components/common/PageHeader.tsx)
+- [CampusOverviewPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/CampusOverviewPage.tsx)
+- [Campus3DViewer.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/components/campus3d/Campus3DViewer.tsx), [CampusLayers.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/components/campus3d/CampusLayers.tsx), [CampusCameraControls.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/components/campus3d/CampusCameraControls.tsx), [CampusScene.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/components/campus3d/CampusScene.tsx), [CampusExplorerPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/CampusExplorerPage.tsx)
+- [EnergyMonitoringPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/EnergyMonitoringPage.tsx)
+- [AnomalyDetectionPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/AnomalyDetectionPage.tsx) & [AiInsightsPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/AiInsightsPage.tsx)
+- [ActionWorkspacePage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/ActionWorkspacePage.tsx)
+- [GreenLedgerPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/GreenLedgerPage.tsx)
+- [ReportsAnalyticsPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/ReportsAnalyticsPage.tsx), [HardwareGatewayPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/HardwareGatewayPage.tsx), [DataQualityPage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/DataQualityPage.tsx), [DemoControlCentrePage.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/pages/DemoControlCentrePage.tsx)
+- [PresentationOverlay.tsx](file:///c:/Users/ayank/Coding/projects/wattwise/src/components/common/PresentationOverlay.tsx)
+
+---
+
+## 3. Preserved Domain Integrity & Regression Verification
+
+- All **15 application routes**, **5 exact campus buildings**, **20 synthetic circuits**, **6 anomaly categories**, **role permissions hierarchy** (`Viewer` < `Reviewer` < `Action Approver` < `Administrator`), **LocalStorage persistence**, **strict HITL sequential action transitions**, **missing != zero telemetry rules**, **`UNKNOWN` occupancy preservation**, **M&V arithmetic (`7.2 − 1.2 = 6.0 kWh`, `₹48`, `4.05 kg CO2`)**, and **separated Green Ledger tiers** are completely unchanged in domain services and shared store.
+- **Automated Checks (Final Run):**
+  - `npm run typecheck`: Exited with code `0` (`tsc --noEmit`).
+  - `npm run build`: Exited with code `0` (`✓ 3436 modules transformed`, built cleanly).
+  - `qa_audit.ts`: **21 / 21 checks passed** after final edit.
+- **Live Headless Chrome Verification (`qa_phase_f.mjs` on Chromium `158` WebGL SwiftShader):**
+  - Verified routes at `1366×768`: `/`, `/explorer`, `/monitoring`, `/anomalies`, `/ai-insights`, `/actions`, `/ledger`, `/reports`, `/hardware`, `/demo-controls`.
+  - Mobile responsive overflow audit at `390×844` (`/`, `/anomalies`, `/actions`, `/ledger`): `overflowIssues: []` (0 horizontal overflow defects).
+  - Interactive 9-step Presentation Mode test: verified `Step 1 / 9` through `Step 8: Savings Passport` (`PASS-WW-001` modal rendered) and `Exit`.
+  - Browser runtime diagnostics: `consoleErrors: []`, `pageErrors: []`.
+- **Visual Screenshots Inspected:**
+  - `f_overview_1366.png`, `f_explorer_1366.png`, `f_monitoring_1366.png`, `f_anomalies_1366.png`, `f_ai_1366.png`, `f_actions_1366.png`, `f_ledger_1366.png`, `f_reports_1366.png`, `f_hardware_1366.png`, `f_demo_1366.png`, `f_presentation_step1_1366.png`, `f_ledger_mobile_390.png`.

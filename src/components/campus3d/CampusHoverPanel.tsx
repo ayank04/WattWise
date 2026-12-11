@@ -7,15 +7,18 @@ import type {
 } from './campusStatusUtils';
 import { DataStatusBadge, HealthBadge, SeverityBadge } from '../common/StatusBadge';
 import { CAMPUS_POWERHOUSE_SPEC } from '../../data/electricalNetwork';
+import { CAMPUS_BUILDINGS_LAYOUT, type CampusLandmarkSpec } from '../../data/campusLayout';
 
 interface CampusHoverPanelProps {
   telemetry?: BuildingLiveTelemetry | null;
+  hoveredLandmark?: CampusLandmarkSpec | null;
   hoveredMeter?: FeederLiveTelemetry | null;
   powerhouseTelemetry?: PowerhouseLiveTelemetry | null;
 }
 
 export const CampusHoverPanel: React.FC<CampusHoverPanelProps> = ({
   telemetry,
+  hoveredLandmark,
   hoveredMeter,
   powerhouseTelemetry,
 }) => {
@@ -91,7 +94,37 @@ export const CampusHoverPanel: React.FC<CampusHoverPanelProps> = ({
     );
   }
 
+  if (hoveredLandmark) {
+    return (
+      <div
+        className="pointer-events-auto w-76 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-300 bg-white/95 p-3.5 text-xs shadow-xl backdrop-blur"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-2">
+          <div>
+            <div className="font-mono text-[10px] font-semibold uppercase text-sky-700">
+              BMSIT&amp;M Map Landmark #{hoveredLandmark.mapNumber}
+            </div>
+            <div className="text-sm font-bold text-slate-900">{hoveredLandmark.name}</div>
+          </div>
+          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+            Non-Metered
+          </span>
+        </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
+          {hoveredLandmark.directoryItems.slice(0, 4).join(' · ')}
+          {hoveredLandmark.directoryItems.length > 4 ? ' …' : ''}
+        </p>
+        <div className="mt-1.5 text-[10px] text-slate-400">
+          Click landmark to inspect full official signboard directory
+        </div>
+      </div>
+    );
+  }
+
   if (!telemetry) return null;
+  const layoutMeta = CAMPUS_BUILDINGS_LAYOUT.find((b) => b.buildingId === telemetry.building.id);
 
   return (
     <div
@@ -102,7 +135,9 @@ export const CampusHoverPanel: React.FC<CampusHoverPanelProps> = ({
       <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-2">
         <div>
           <div className="flex items-center gap-1.5">
-            <span className="text-sm font-bold text-slate-900">{telemetry.building.name}</span>
+            <span className="text-sm font-bold text-slate-900">
+              {layoutMeta?.shortLabel ?? telemetry.building.name}
+            </span>
             <DataStatusBadge status="SIMULATED" />
           </div>
           <div className="mt-0.5 font-mono text-[10px] text-slate-500">

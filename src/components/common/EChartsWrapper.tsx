@@ -56,6 +56,37 @@ function applyDarkThemeColors(option: echarts.EChartsOption, isDark: boolean): e
 
   const baseLegend = option.legend as Record<string, unknown> | undefined;
   const baseTooltip = option.tooltip as Record<string, unknown> | undefined;
+  const baseSeries = Array.isArray(option.series)
+    ? option.series.map((s) => {
+        const ser = s as Record<string, unknown>;
+        const patched: Record<string, unknown> = { ...ser };
+        if (ser.markArea && typeof ser.markArea === 'object') {
+          const ma = ser.markArea as Record<string, unknown>;
+          patched.markArea = {
+            ...ma,
+            label: {
+              ...(ma.label as Record<string, unknown> | undefined),
+              color: '#cbd5e1',
+            },
+          };
+        }
+        if (ser.markPoint && typeof ser.markPoint === 'object') {
+          const mp = ser.markPoint as Record<string, unknown>;
+          const mpItem = mp.itemStyle as Record<string, unknown> | undefined;
+          patched.markPoint = {
+            ...mp,
+            itemStyle: {
+              ...mpItem,
+              color:
+                mpItem?.color === '#0B1E36' || mpItem?.color === '#17263D'
+                  ? '#0d9488'
+                  : mpItem?.color,
+            },
+          };
+        }
+        return patched as echarts.SeriesOption;
+      })
+    : option.series;
 
   return {
     ...option,
@@ -88,6 +119,7 @@ function applyDarkThemeColors(option: echarts.EChartsOption, isDark: boolean): e
     },
     xAxis: patchAxis(option.xAxis) as echarts.EChartsOption['xAxis'],
     yAxis: patchAxis(option.yAxis) as echarts.EChartsOption['yAxis'],
+    series: baseSeries,
   };
 }
 

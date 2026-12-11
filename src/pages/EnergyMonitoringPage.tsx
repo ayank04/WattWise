@@ -1,8 +1,9 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
-import { Info, Layers, Zap } from 'lucide-react';
+import { Activity, Clock, Info, Layers, TrendingUp, Zap } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
+import { KpiCard } from '../components/common/KpiCard';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
 import { ChartCard } from '../components/charts/ChartCard';
 import { LoadingIndicator } from '../components/ui/LoadingState';
@@ -383,182 +384,65 @@ export const EnergyMonitoringPage: React.FC = () => {
         status="SIMULATED"
         statusSuffix={`${globalDateRangeDays}d Window · 15-Min`}
         actions={
-          <>
-            <select
-              value={globalBuildingId}
-              onChange={(e) => setGlobalBuildingId(e.target.value)}
-              aria-label="Monitoring building filter"
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D] shadow-2xs"
-            >
-              <option value="ALL">Entire Campus (All 5 Blocks)</option>
-              {buildings.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={sharedFilter}
-              onChange={(e) =>
-                setSharedFilter(e.target.value as 'ALL' | 'SHARED' | 'DEDICATED')
-              }
-              aria-label="Circuit mapping filter"
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D] shadow-2xs"
-            >
-              <option value="ALL">All Connected Areas (20)</option>
-              <option value="DEDICATED">Individually Mapped</option>
-              <option value="SHARED">Shared Feeders</option>
-            </select>
-          </>
+          <select
+            value={globalBuildingId}
+            onChange={(e) => setGlobalBuildingId(e.target.value)}
+            aria-label="Monitoring building filter"
+            className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D] shadow-2xs"
+          >
+            <option value="ALL">Entire Campus (All 5 Blocks)</option>
+            {buildings.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
         }
       />
 
-      {/* Building Scope Summary Strip */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="ww-card border-[#E4E9ED] bg-white px-4 py-3 flex items-center justify-between">
-          <div>
-            <div className="ww-label">Scoped Consumption ({globalDateRangeDays}d)</div>
-            <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#17263D]">
-              {activeBuildingTotal.totalKwh.toLocaleString()} kWh
-            </div>
-          </div>
-          <span className="text-[11px] text-slate-500">
-            Expected: <strong className="font-mono">{activeBuildingTotal.expectedTotalKwh.toLocaleString()} kWh</strong>
-          </span>
-        </div>
-        <div className="ww-card border-[#E4E9ED] bg-white px-4 py-3 flex items-center justify-between">
-          <div>
-            <div className="ww-label">Current Demand</div>
-            <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#087F78]">
-              {activeBuildingTotal.currentDemandKw} kW
-            </div>
-          </div>
-          <span className="text-[11px] text-slate-500">
-            Peak: <strong className="font-mono">{activeBuildingTotal.peakDemandKw} kW</strong>
-          </span>
-        </div>
-        <div className="ww-card border-[#E4E9ED] bg-white px-4 py-3 flex items-center justify-between">
-          <div>
-            <div className="ww-label">Active Selection</div>
-            <div className="mt-1 text-sm font-semibold text-[#17263D] truncate">
-              {globalBuildingId === 'ALL'
-                ? 'All 5 Campus Buildings'
-                : buildings.find((b) => b.id === globalBuildingId)?.name}
-            </div>
-          </div>
-          <DataStatusBadge status="SIMULATED" />
-        </div>
+      {/* Primary KPIs: Consumption, Current Demand, Peak Demand, Expected Energy Use */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard
+          size="compact"
+          label={globalDateRangeDays === 7 ? 'Seven-Day Consumption' : `${globalDateRangeDays}-Day Consumption`}
+          value={`${activeBuildingTotal.totalKwh.toLocaleString()} kWh`}
+          subtext={
+            globalBuildingId === 'ALL'
+              ? 'All 5 Campus Buildings'
+              : buildings.find((b) => b.id === globalBuildingId)?.name
+          }
+          status="SIMULATED"
+          accent="teal"
+          icon={<Zap className="h-4 w-4" />}
+        />
+        <KpiCard
+          size="compact"
+          label="Current Demand"
+          value={`${activeBuildingTotal.currentDemandKw} kW`}
+          subtext="Latest 15-min interval"
+          status="SIMULATED"
+          icon={<Activity className="h-4 w-4" />}
+        />
+        <KpiCard
+          size="compact"
+          label="Peak Demand"
+          value={`${activeBuildingTotal.peakDemandKw} kW`}
+          subtext={`Recorded @ ${activeBuildingTotal.peakTimestamp.slice(11, 16) || '--:--'} IST`}
+          status="SIMULATED"
+          accent="orange"
+          icon={<TrendingUp className="h-4 w-4" />}
+        />
+        <KpiCard
+          size="compact"
+          label="Expected Energy Use"
+          value={`${activeBuildingTotal.expectedTotalKwh.toLocaleString()} kWh`}
+          subtext="Scheduled baseline reference"
+          status="DERIVED"
+          icon={<Clock className="h-4 w-4" />}
+        />
       </div>
 
-      {/* Circuit Selector & Active Detail Summary */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="ww-card border-[#E4E9ED] bg-white p-4 lg:col-span-4">
-          <div className="mb-2.5 flex items-center justify-between">
-            <h2 className="ww-label">
-              Connected Areas / Circuits ({filteredCircuits.length})
-            </h2>
-            <Layers className="h-4 w-4 text-slate-400" />
-          </div>
-          <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
-            {filteredCircuits.map((c) => {
-              const bName = buildings.find((b) => b.id === c.buildingId)?.name ?? '';
-              const isSel = c.id === activeCircuit?.id && selectedCircuitId !== 'MAIN';
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => setSelectedCircuitId(c.id)}
-                  className={`w-full rounded-md border px-3 py-2 text-left text-xs transition-colors ${
-                    isSel
-                      ? 'border-[#087F78] bg-[#087F78]/[0.06] text-[#17263D]'
-                      : 'border-[#E4E9ED] bg-white hover:bg-[#F5F7F8]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{c.name}</span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        c.isSharedFeeder
-                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                          : 'bg-[#F5F7F8] text-slate-600'
-                      }`}
-                    >
-                      {c.isSharedFeeder ? 'Shared' : 'Dedicated'}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>{bName}</span>
-                    <span className="font-mono">{c.channelId}</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Circuit Detail Panel */}
-        <div className="ww-card border-[#E4E9ED] bg-white p-5 lg:col-span-8">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E9ED] pb-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-[#087F78]" />
-                <h2 className="text-base font-semibold text-[#17263D]">
-                  {buildings.find((b) => b.id === activeCircuit?.buildingId)?.name} —{' '}
-                  {activeCircuit?.name}
-                </h2>
-                <DataStatusBadge status="SIMULATED" />
-              </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Meter: <code className="font-mono">{activeMeter?.id}</code> · Channel:{' '}
-                <code className="font-mono">{activeChannel?.id}</code> ({activeChannel?.ctRatio}) ·{' '}
-                {activeCircuit?.mappingStatus}
-              </p>
-            </div>
-            <span className="rounded bg-[#F5F7F8] border border-[#E4E9ED] px-2 py-1 font-mono text-[11px] text-slate-700">
-              Rated: {activeCircuit?.ratedCapacityKw} kW
-            </span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-md border border-[#E4E9ED] bg-[#F8FAFB] p-3">
-              <div className="text-[11px] text-slate-500">Observed Demand</div>
-              <div className="mt-1 font-mono text-lg font-bold text-[#17263D] tabular-nums">
-                {activeStats.obsKw !== null ? `${activeStats.obsKw} kW` : 'MISSING'}
-              </div>
-            </div>
-            <div className="rounded-md border border-[#E4E9ED] bg-[#F8FAFB] p-3">
-              <div className="text-[11px] text-slate-500" title="Technical term: Detection Baseline">Expected Energy Use</div>
-              <div className="mt-1 font-mono text-lg font-bold text-slate-700 tabular-nums">
-                {activeStats.expKw} kW
-              </div>
-            </div>
-            <div className="rounded-md border border-[#E4E9ED] bg-[#F8FAFB] p-3">
-              <div className="text-[11px] text-slate-500">Power Deviation</div>
-              <div
-                className={`mt-1 font-mono text-lg font-bold tabular-nums ${
-                  (activeStats.devKw ?? 0) > 1.5 ? 'text-amber-700' : 'text-[#087F78]'
-                }`}
-              >
-                {activeStats.devKw !== null
-                  ? `${activeStats.devKw > 0 ? '+' : ''}${activeStats.devKw} kW`
-                  : 'N/A'}
-              </div>
-            </div>
-            <div className="rounded-md border border-[#E4E9ED] bg-[#F8FAFB] p-3">
-              <div className="text-[11px] text-slate-500">Area Consumption ({globalDateRangeDays}d)</div>
-              <div className="mt-1 font-mono text-lg font-bold text-[#17263D] tabular-nums">
-                {activeStats.totalKwh} kWh
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center gap-2 rounded-md border border-[#E4E9ED] bg-[#F8FAFB] px-3 py-2 text-xs text-slate-600">
-            <Info className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-            <span>{activeCircuit?.notes}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Advanced Interactive Time-Series Chart */}
+      {/* Primary Campus / Building Energy Trend Chart */}
       <div>
         <Suspense fallback={<LoadingIndicator label="Loading interactive energy chart…" />}>
           <AdvancedEnergyTimelineChart
@@ -571,31 +455,162 @@ export const EnergyMonitoringPage: React.FC = () => {
         </Suspense>
       </div>
 
-      {/* Primary Historical Trend Chart */}
-      <div className="grid grid-cols-1 gap-5">
-        <ChartCard
-          title="Daily vs Weekly Energy Consumption"
-          subtitle="Daily kWh against Expected Energy Use and 7-day rolling daily average"
-          unit="kWh"
-          dateRangeLabel={dateRangeLabel}
-          status="SIMULATED"
-          exportFileName="wattwise_daily_vs_weekly_kwh"
-        >
-          {(bind) => (
-            <EChartsWrapper option={dailyVsWeeklyOption} height={265} onChartReady={bind} />
-          )}
-        </ChartCard>
-      </div>
-
-      {/* Advanced Analytics & Area Mapping Breakdown (Progressive Disclosure) */}
+      {/* Expandable Section 1: Circuit-Level Selector, Raw Demand & Connected Area Details */}
       <DisclosureSection
-        title="Advanced Energy Analytics &amp; Connected Area Breakdown"
-        subtitle="Sorted circuit distribution, weekday vs weekend 24h load profile, operating-state split, and shared vs dedicated feeder totals"
-        badge="3 Charts + 5 Buildings"
+        title="Connected Area (Circuit) Selector & Area Details"
+        subtitle="Inspect individual sub-circuits, shared vs dedicated mapping filters, meter CT ratios, and expected power deviations."
+        badge={`${filteredCircuits.length} Connected Areas`}
+        toggleLabel={{ closed: 'Inspect Circuits', open: 'Hide Circuits' }}
         defaultOpen={false}
-        className="mt-5"
+      >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-slate-600 dark:text-slate-400">
+            Filter areas by physical metering boundary before selecting a circuit below:
+          </span>
+          <select
+            value={sharedFilter}
+            onChange={(e) =>
+              setSharedFilter(e.target.value as 'ALL' | 'SHARED' | 'DEDICATED')
+            }
+            aria-label="Circuit mapping filter"
+            className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D] shadow-2xs"
+          >
+            <option value="ALL">All Connected Areas ({circuits.length})</option>
+            <option value="DEDICATED">Individually Mapped</option>
+            <option value="SHARED">Shared Feeders</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-4 lg:col-span-4">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="ww-label">
+                Connected Areas / Circuits ({filteredCircuits.length})
+              </h2>
+              <Layers className="h-4 w-4 text-slate-400" />
+            </div>
+            <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
+              {filteredCircuits.map((c) => {
+                const bName = buildings.find((b) => b.id === c.buildingId)?.name ?? '';
+                const isSel = c.id === activeCircuit?.id && selectedCircuitId !== 'MAIN';
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => setSelectedCircuitId(c.id)}
+                    className={`w-full rounded-md border px-3 py-2 text-left text-xs transition-colors ${
+                      isSel
+                        ? 'border-[#087F78] bg-[#087F78]/[0.06] text-[#17263D] dark:text-slate-100'
+                        : 'border-[#E4E9ED] dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-[#F5F7F8] dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">{c.name}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                          c.isSharedFeeder
+                            ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                            : 'bg-[#F5F7F8] dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {c.isSharedFeeder ? 'Shared' : 'Dedicated'}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-500">
+                      <span>{bName}</span>
+                      <span className="font-mono">{c.channelId}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-white dark:bg-slate-900 p-5 lg:col-span-8">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E9ED] dark:border-slate-800 pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-[#087F78]" />
+                  <h2 className="text-base font-semibold text-[#17263D] dark:text-slate-100">
+                    {buildings.find((b) => b.id === activeCircuit?.buildingId)?.name} —{' '}
+                    {activeCircuit?.name}
+                  </h2>
+                  <DataStatusBadge status="SIMULATED" />
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Meter: <code className="font-mono">{activeMeter?.id}</code> · Channel:{' '}
+                  <code className="font-mono">{activeChannel?.id}</code> ({activeChannel?.ctRatio}) ·{' '}
+                  {activeCircuit?.mappingStatus}
+                </p>
+              </div>
+              <span className="rounded bg-[#F5F7F8] dark:bg-slate-800 border border-[#E4E9ED] dark:border-slate-700 px-2 py-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                Rated: {activeCircuit?.ratedCapacityKw} kW
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3">
+                <div className="text-[11px] text-slate-500">Observed Demand</div>
+                <div className="mt-1 font-mono text-lg font-bold text-[#17263D] dark:text-slate-100 tabular-nums">
+                  {activeStats.obsKw !== null ? `${activeStats.obsKw} kW` : 'MISSING'}
+                </div>
+              </div>
+              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3">
+                <div className="text-[11px] text-slate-500" title="Technical term: Detection Baseline">Expected Energy Use</div>
+                <div className="mt-1 font-mono text-lg font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                  {activeStats.expKw} kW
+                </div>
+              </div>
+              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3">
+                <div className="text-[11px] text-slate-500">Power Deviation</div>
+                <div
+                  className={`mt-1 font-mono text-lg font-bold tabular-nums ${
+                    (activeStats.devKw ?? 0) > 1.5 ? 'text-amber-700' : 'text-[#087F78]'
+                  }`}
+                >
+                  {activeStats.devKw !== null
+                    ? `${activeStats.devKw > 0 ? '+' : ''}${activeStats.devKw} kW`
+                    : 'N/A'}
+                </div>
+              </div>
+              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3">
+                <div className="text-[11px] text-slate-500">Area Consumption ({globalDateRangeDays}d)</div>
+                <div className="mt-1 font-mono text-lg font-bold text-[#17263D] dark:text-slate-100 tabular-nums">
+                  {activeStats.totalKwh} kWh
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center gap-2 rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+              <Info className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+              <span>{activeCircuit?.notes}</span>
+            </div>
+          </div>
+        </div>
+      </DisclosureSection>
+
+      {/* Expandable Section 2: Additional Comparisons, Load Profiles & Feeder Splits */}
+      <DisclosureSection
+        title="Additional Energy Comparisons &amp; Area Breakdown"
+        subtitle="Daily vs weekly kWh, sorted circuit distribution, weekday vs weekend 24h load profile, operating-state split, and building feeder matrix"
+        badge="4 Charts + 5 Buildings"
+        toggleLabel={{ closed: 'Show Comparisons', open: 'Hide Comparisons' }}
+        defaultOpen={false}
       >
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="lg:col-span-2">
+            <ChartCard
+              title="Daily vs Weekly Energy Consumption"
+              subtitle="Daily kWh against Expected Energy Use and 7-day rolling daily average"
+              unit="kWh"
+              dateRangeLabel={dateRangeLabel}
+              status="SIMULATED"
+              exportFileName="wattwise_daily_vs_weekly_kwh"
+            >
+              {(bind) => (
+                <EChartsWrapper option={dailyVsWeeklyOption} height={260} onChartReady={bind} />
+              )}
+            </ChartCard>
+          </div>
           <ChartCard
             title="Connected Area Consumption Distribution (Sorted)"
             subtitle="Ranked areas/circuits (amber = shared feeder, navy = active circuit)"

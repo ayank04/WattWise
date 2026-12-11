@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { SceneHtml } from './SceneHtml';
 import type { FeederLiveTelemetry } from './campusStatusUtils';
 
 interface CampusMeterCabinetProps {
@@ -108,7 +108,7 @@ export const CampusMeterCabinet: React.FC<CampusMeterCabinetProps> = ({
 
       {/* Compact Digital Readout Pill when Infrastructure/Gateway view or hovered/selected */}
       {(showBadge || isHovered || isSelected) && (
-        <Html position={[0, 2.85, 0]} center distanceFactor={62} zIndexRange={[11, 0]}>
+        <SceneHtml position={[0, 2.85, 0]} center distanceFactor={62} zIndexRange={[11, 0]}>
           <button
             type="button"
             onClick={(e) => {
@@ -125,7 +125,7 @@ export const CampusMeterCabinet: React.FC<CampusMeterCabinetProps> = ({
           >
             {spec.buildingMeterId} · {connectivityState === 'Offline' ? 'OFFLINE' : `${demandKw} kW`}
           </button>
-        </Html>
+        </SceneHtml>
       )}
     </group>
   );
