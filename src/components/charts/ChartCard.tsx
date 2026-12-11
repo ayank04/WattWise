@@ -58,21 +58,23 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   };
 
   return (
-    <div className="ww-card ww-card-interactive border-[#E4E9ED] bg-white p-5">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2.5 border-b border-[#E4E9ED] pb-3">
+    <div className="ww-bento ww-card-interactive p-5">
+      <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2.5 border-b border-[var(--ww-border)] pb-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="ww-section-heading">{title}</h2>
-            <span className="rounded border border-[#E4E9ED] bg-[#F5F7F8] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+            <span className="rounded-md border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ww-text-secondary)]">
               {unit}
             </span>
             <DataStatusBadge status={status} />
           </div>
-          {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+          {subtitle && (
+            <p className="mt-1 text-xs text-[var(--ww-text-secondary)]">{subtitle}</p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 no-print">
-          <span className="rounded border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[10px] text-slate-600">
+          <span className="rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)] px-2.5 py-1 font-mono text-[10px] text-[var(--ww-text-secondary)]">
             {dateRangeLabel}
           </span>
           {showResetZoom && (
@@ -80,7 +82,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
               type="button"
               onClick={handleResetZoom}
               title="Reset chart zoom"
-              className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ww-text-secondary)] hover:bg-[var(--ww-surface-elevated)] hover:text-[var(--ww-text-primary)]"
             >
               <RotateCcw className="h-3 w-3" /> Reset Zoom
             </button>
@@ -89,14 +91,14 @@ export const ChartCard: React.FC<ChartCardProps> = ({
             type="button"
             onClick={handleExportPng}
             title="Export chart as PNG"
-            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ww-text-secondary)] hover:bg-[var(--ww-surface-elevated)] hover:text-[var(--ww-text-primary)]"
           >
             <Download className="h-3 w-3" /> PNG
           </button>
         </div>
       </div>
 
-      {controlsSlot && <div className="mb-3">{controlsSlot}</div>}
+      {controlsSlot && <div className="mb-3.5">{controlsSlot}</div>}
 
       <div>{children(bindChart)}</div>
     </div>

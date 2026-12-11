@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
-import { KpiCard } from '../components/common/KpiCard';
+import { BentoCard, MetricCard, useToast } from '../components/ui';
 import { DataStatusBadge, SeverityBadge } from '../components/common/StatusBadge';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { computeCampusTotals, filterReadings } from '../services/readingService';
@@ -21,6 +21,7 @@ import { downloadCsv } from '../services/exportService';
 type ReportCategory = 'performance' | 'anomalies_actions' | 'verified_savings';
 
 export const ReportsAnalyticsPage: React.FC = () => {
+  const { pushToast } = useToast();
   const {
     readings,
     buildings,
@@ -212,7 +213,7 @@ export const ReportsAnalyticsPage: React.FC = () => {
               value={globalBuildingId}
               onChange={(e) => setGlobalBuildingId(e.target.value)}
               aria-label="Report building filter"
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D]"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)]"
             >
               <option value="ALL">Entire Campus (5 Blocks)</option>
               {buildings.map((b) => (
@@ -227,21 +228,24 @@ export const ReportsAnalyticsPage: React.FC = () => {
                 setGlobalDateRangeDays(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))
               }
               aria-label="Report date range filter"
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D]"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)]"
             >
               <option value="1">Last 24 Hours</option>
               <option value="3">Last 3 Days</option>
               <option value="7">Full 7 Days</option>
             </select>
             <button
-              onClick={handleExportCurrent}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E9ED] bg-white px-3 py-1.5 text-xs font-medium text-[#17263D] hover:bg-[#F5F7F8]"
+              onClick={() => {
+                handleExportCurrent();
+                pushToast('Exported selected report data to CSV.', 'success');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]"
             >
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#17263D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#213554]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#101C2C] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#17283C] dark:bg-[#0D9488] dark:hover:bg-[#0F766E]"
             >
               <Printer className="h-3.5 w-3.5" /> Print
             </button>
@@ -250,15 +254,15 @@ export const ReportsAnalyticsPage: React.FC = () => {
       />
 
       {/* Three Core Report Categories */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E4E9ED] dark:border-slate-800 pb-3 no-print">
+      <div className="no-print flex flex-wrap gap-2 border-b border-[var(--ww-border)] pb-3">
         {categories.map((c) => (
           <button
             key={c.id}
             onClick={() => setCategory(c.id)}
-            className={`rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
               category === c.id
-                ? 'bg-[#087F78] text-white'
-                : 'border border-[#E4E9ED] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#17263D] dark:text-slate-200 hover:bg-[#F5F7F8]'
+                ? 'bg-[#0D9488] text-white shadow-2xs'
+                : 'border border-[var(--ww-border)] bg-[var(--ww-surface)] text-[var(--ww-text-secondary)] hover:bg-[var(--ww-surface-elevated)] hover:text-[var(--ww-text-primary)]'
             }`}
           >
             {c.label}
@@ -270,32 +274,33 @@ export const ReportsAnalyticsPage: React.FC = () => {
       {category === 'performance' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <KpiCard
-              size="compact"
+            <MetricCard
               label={`Total Observed Energy (${globalDateRangeDays}d)`}
-              value={`${campusTotals.totalKwh.toLocaleString()} kWh`}
+              numericValue={campusTotals.totalKwh}
+              decimals={1}
+              suffix=" kWh"
               subtext={`Expected Energy Use: ${campusTotals.expectedTotalKwh.toLocaleString()} kWh`}
               status="SIMULATED"
               accent="teal"
               icon={<Zap className="h-4 w-4" />}
             />
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Indicative Electricity Cost"
               value={formatInr(calculateCostInr(campusTotals.totalKwh, tariff))}
               subtext={`Tariff: ₹${tariff.marginalRateInrPerKwh}/kWh`}
               status="ESTIMATED"
             />
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Estimated CO2 Emissions"
-              value={`${calculateCo2Kg(campusTotals.totalKwh, emissionFactor).toLocaleString()} kg`}
+              numericValue={calculateCo2Kg(campusTotals.totalKwh, emissionFactor)}
+              decimals={1}
+              suffix=" kg"
               subtext={`Factor: ${emissionFactor.kgCo2PerKwh} kg CO2/kWh`}
               status="ESTIMATED"
             />
           </div>
 
-          <div className="ww-card p-5 overflow-x-auto">
+          <BentoCard padding="md" className="overflow-x-auto">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileBarChart2 className="h-4 w-4 text-[#087F78]" />
@@ -325,7 +330,7 @@ export const ReportsAnalyticsPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+          </BentoCard>
 
           <DisclosureSection
             title="Detailed Building &amp; Connected Area Technical Tables"
@@ -384,37 +389,37 @@ export const ReportsAnalyticsPage: React.FC = () => {
       {category === 'anomalies_actions' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Total Anomalies Flagged"
-              value={scopedAnomalies.length}
+              numericValue={scopedAnomalies.length}
+              decimals={0}
               subtext="Across all 6 detection categories"
               status="DERIVED"
               accent="orange"
             />
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Corrective Actions Tracked"
-              value={scopedActions.length}
+              numericValue={scopedActions.length}
+              decimals={0}
               subtext="Human-reviewed & workflow-gated"
               status="SIMULATED"
               icon={<ClipboardCheck className="h-4 w-4" />}
             />
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Completed / Verified Actions"
-              value={
+              numericValue={
                 scopedActions.filter((a) =>
                   ['Completed', 'Awaiting Verification', 'Verified', 'Closed'].includes(a.status)
                 ).length
               }
+              decimals={0}
               subtext="Recorded completion & verification"
               accent="teal"
               icon={<CheckCircle2 className="h-4 w-4" />}
             />
           </div>
 
-          <div className="ww-card p-5 overflow-x-auto">
+          <BentoCard padding="md" className="overflow-x-auto">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="ww-card-heading">Flagged Unusual Consumption Summary</h2>
               <DataStatusBadge status="DERIVED" />
@@ -445,7 +450,7 @@ export const ReportsAnalyticsPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+          </BentoCard>
 
           <DisclosureSection
             title="Full Corrective Action Completion &amp; Approval Log"
@@ -495,34 +500,35 @@ export const ReportsAnalyticsPage: React.FC = () => {
       {category === 'verified_savings' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Verified Energy Savings (Demo)"
-              value={`${verifiedKwh} kWh`}
+              numericValue={verifiedKwh}
+              decimals={1}
+              suffix=" kWh"
               subtext={`Potential opportunities kept separate: ${potentialKwh} kWh`}
               status="VERIFIED"
-              accent="teal"
+              accent="emerald"
               icon={<Sparkles className="h-4 w-4" />}
             />
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Verified Financial Value (Demo)"
               value={formatInr(verifiedCostInr)}
               subtext={`Tariff ${tariff.version} (₹${tariff.marginalRateInrPerKwh}/kWh)`}
               status="ESTIMATED"
               accent="teal"
             />
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Estimated Verified CO2 Reduction"
-              value={`${verifiedCo2Kg} kg CO2`}
+              numericValue={verifiedCo2Kg}
+              decimals={2}
+              suffix=" kg CO2"
               subtext={`~${equivalentTreesPlanted(verifiedCo2Kg)} illustrative tree-yrs`}
               status="ESTIMATED"
-              accent="teal"
+              accent="emerald"
             />
           </div>
 
-          <div className="ww-card p-5 overflow-x-auto">
+          <BentoCard padding="md" className="overflow-x-auto">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="ww-card-heading">Verified Demonstration Records</h2>
               <DataStatusBadge status="VERIFIED" labelSuffix="DEMO" />
@@ -555,7 +561,7 @@ export const ReportsAnalyticsPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+          </BentoCard>
 
           <DisclosureSection
             title="Complete Separated Ledger Export Table (All Lifecycle Tiers)"

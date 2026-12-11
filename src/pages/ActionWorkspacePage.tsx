@@ -17,7 +17,12 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
-import { KpiCard } from '../components/common/KpiCard';
+import {
+  AnimatedProgress,
+  BentoCard,
+  MetricCard,
+  useToast,
+} from '../components/ui';
 import { EmptyState } from '../components/common/EmptyState';
 import { DataStatusBadge, SeverityBadge } from '../components/common/StatusBadge';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
@@ -79,6 +84,7 @@ export const ActionWorkspacePage: React.FC = () => {
     setGlobalBuildingId,
   } = useWattWise();
   const navigate = useNavigate();
+  const { pushToast } = useToast();
 
   const [primaryCategory, setPrimaryCategory] = useState<
     'ALL' | 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
@@ -273,6 +279,7 @@ export const ActionWorkspacePage: React.FC = () => {
     setTransitionFeedback(
       `Created ${created.id} (${created.status}) linked to ${targetAnomaly.id}.`
     );
+    pushToast(`Created action ${created.id} (${created.status}).`, 'success');
   };
 
   const handleTransition = (targetStatus: ActionStatus) => {
@@ -280,17 +287,20 @@ export const ActionWorkspacePage: React.FC = () => {
     const guard = validateActionTransition(selectedAction, targetStatus, permissions);
     if (!guard.allowed) {
       setTransitionFeedback(guard.reason ?? 'Transition not permitted.');
+      pushToast(guard.reason ?? 'Transition not permitted.', 'warning');
       return;
     }
     if (targetStatus === 'Completed' && !noteInput.trim()) {
       setTransitionFeedback(
         'Please enter operator completion notes before recording completion.'
       );
+      pushToast('Completion notes required before closing field step.', 'warning');
       return;
     }
     transitionAction(selectedAction.id, targetStatus, noteInput.trim() || undefined);
     setNoteInput('');
     setTransitionFeedback(`Recorded transition to "${targetStatus}" (${currentRole}).`);
+    pushToast(`Action ${selectedAction.id} moved to ${targetStatus}.`, 'success');
   };
 
   const resetFilters = () => {
@@ -341,26 +351,26 @@ export const ActionWorkspacePage: React.FC = () => {
 
       {/* Three Primary Action Summary Cards: Pending, In Progress, Completed */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Pending Actions"
-          value={operationalKpis.pendingApprovals}
+          numericValue={operationalKpis.pendingApprovals}
+          decimals={0}
           subtext={`Awaiting human review or approval · ${operationalKpis.overdueCount} overdue`}
           accent={operationalKpis.pendingApprovals > 0 ? 'orange' : 'teal'}
           icon={<UserCheck className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="In-Progress Actions"
-          value={operationalKpis.inProgressCount}
+          numericValue={operationalKpis.inProgressCount}
+          decimals={0}
           subtext="Approved and assigned to technicians"
           accent="default"
           icon={<PlayCircle className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Completed Actions"
-          value={operationalKpis.completedCount}
+          numericValue={operationalKpis.completedCount}
+          decimals={0}
           subtext="Ready for or closed via Savings Verification"
           accent="teal"
           icon={<ClipboardCheck className="h-4 w-4" />}
@@ -476,7 +486,7 @@ export const ActionWorkspacePage: React.FC = () => {
       )}
 
       {/* Simplified Queue Tabs + Filter Bar */}
-      <div className="ww-card p-3 space-y-3">
+      <BentoCard padding="sm" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
@@ -494,10 +504,10 @@ export const ActionWorkspacePage: React.FC = () => {
                   setActiveQueue('ALL');
                   setPrimaryCategory(tab.id);
                 }}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                   primaryCategory === tab.id && activeQueue === 'ALL'
-                    ? 'bg-[#17263D] text-white'
-                    : 'bg-[#F5F7F8] dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-[#0D9488] text-white shadow-2xs'
+                    : 'bg-[var(--ww-surface-elevated)] text-[var(--ww-text-secondary)] hover:text-[var(--ww-text-primary)]'
                 }`}
               >
                 {tab.label}
@@ -507,14 +517,14 @@ export const ActionWorkspacePage: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[var(--ww-text-secondary)]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search action, circuit, owner…"
                 aria-label="Search actions"
-                className="w-48 sm:w-56 rounded-md border border-[#E4E9ED] bg-white py-1.5 pl-8 pr-2.5 text-xs"
+                className="w-48 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] py-1.5 pl-8 pr-2.5 text-xs text-[var(--ww-text-primary)] sm:w-56"
               />
             </div>
 
@@ -522,7 +532,7 @@ export const ActionWorkspacePage: React.FC = () => {
               aria-label="Filter by Building"
               value={globalBuildingId}
               onChange={(e) => setGlobalBuildingId(e.target.value)}
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 text-xs text-[var(--ww-text-primary)]"
             >
               <option value="ALL">Entire Campus</option>
               {buildings.map((b) => (
@@ -536,16 +546,16 @@ export const ActionWorkspacePage: React.FC = () => {
               type="button"
               onClick={() => setShowAdvancedFilters((v) => !v)}
               aria-expanded={showAdvancedFilters}
-              className="inline-flex items-center gap-1 rounded-md border border-[#E4E9ED] bg-[#F8FAFB] px-2.5 py-1.5 text-xs font-medium text-[#17263D] hover:bg-slate-100"
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)] px-2.5 py-1.5 text-xs font-medium text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface)]"
             >
-              <Filter className="h-3.5 w-3.5 text-[#087F78]" /> Filters
+              <Filter className="h-3.5 w-3.5 text-[#0D9488]" /> Filters
             </button>
 
             {hasFilters && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-xs font-medium text-[#087F78] hover:underline"
+                className="text-xs font-medium text-[#0D9488] hover:underline"
               >
                 Reset
               </button>
@@ -554,12 +564,12 @@ export const ActionWorkspacePage: React.FC = () => {
         </div>
 
         {showAdvancedFilters && (
-          <div className="grid grid-cols-1 gap-2.5 border-t border-[#E4E9ED] dark:border-slate-800 pt-3 text-xs sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2.5 border-t border-[var(--ww-border)] pt-3 text-xs sm:grid-cols-4">
             <select
               aria-label="Filter by workflow queue"
               value={activeQueue}
               onChange={(e) => setActiveQueue(e.target.value as 'ALL' | ActionWorkspaceQueue)}
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 text-[var(--ww-text-primary)]"
             >
               <option value="ALL">All 7 Stage Queues</option>
               {ACTION_WORKSPACE_QUEUES.map((q) => (
@@ -573,7 +583,7 @@ export const ActionWorkspacePage: React.FC = () => {
               aria-label="Filter by Priority"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value as 'ALL' | AnomalySeverity)}
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 text-[var(--ww-text-primary)]"
             >
               <option value="ALL">All Priorities</option>
               <option value="Critical">Critical</option>
@@ -586,7 +596,7 @@ export const ActionWorkspacePage: React.FC = () => {
               aria-label="Filter by Owner"
               value={ownerFilter}
               onChange={(e) => setOwnerFilter(e.target.value)}
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 text-[var(--ww-text-primary)]"
             >
               <option value="ALL">All Owners</option>
               {ownerOptions.map((o) => (
@@ -596,18 +606,18 @@ export const ActionWorkspacePage: React.FC = () => {
               ))}
             </select>
 
-            <label className="inline-flex items-center gap-2 px-2 py-1 text-xs text-slate-600 dark:text-slate-300">
+            <label className="inline-flex items-center gap-2 px-2 py-1 text-xs text-[var(--ww-text-secondary)]">
               <input
                 type="checkbox"
                 checked={overdueOnly}
                 onChange={(e) => setOverdueOnly(e.target.checked)}
-                className="rounded border-slate-300 text-[#087F78]"
+                className="rounded border-[var(--ww-border)] text-[#0D9488]"
               />
               Overdue only
             </label>
           </div>
         )}
-      </div>
+      </BentoCard>
 
       {/* Main Master-Detail Operational Workspace */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -635,16 +645,16 @@ export const ActionWorkspacePage: React.FC = () => {
                 <button
                   key={act.id}
                   onClick={() => setSelectedActionId(act.id)}
-                  className={`ww-card w-full p-3.5 text-left transition-all ${
+                  className={`ww-bento ww-card-interactive w-full p-3.5 text-left ${
                     isSel
-                      ? 'border-[#087F78] bg-[#087F78]/[0.05] ring-2 ring-[#087F78]/20'
-                      : 'hover:border-slate-300'
+                      ? 'border-[#0D9488] bg-[#0D9488]/[0.06] ring-2 ring-[#0D9488]/20'
+                      : ''
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <SeverityBadge severity={prio} />
                     <span
-                      className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${statusPillClasses(
+                      className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${statusPillClasses(
                         act.status
                       )}`}
                     >
@@ -652,16 +662,16 @@ export const ActionWorkspacePage: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="mt-2 text-sm font-semibold text-[#17263D] dark:text-slate-100">
+                  <div className="mt-2 text-sm font-semibold text-[var(--ww-text-primary)]">
                     {act.buildingName} · {act.circuitName}
                   </div>
-                  <div className="mt-1 line-clamp-1 text-xs text-slate-600 dark:text-slate-400">
+                  <div className="mt-1 line-clamp-1 text-xs text-[var(--ww-text-secondary)]">
                     {act.recommendedAction}
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--ww-text-secondary)]">
                     <span className="truncate">{act.owner}</span>
                     {overdue ? (
-                      <span className="font-mono font-semibold text-red-600">Overdue</span>
+                      <span className="font-mono font-semibold text-red-600 dark:text-red-400">Overdue</span>
                     ) : (
                       <span className="font-mono">Due {act.dueDate}</span>
                     )}
@@ -676,31 +686,31 @@ export const ActionWorkspacePage: React.FC = () => {
         <div className="space-y-4 lg:col-span-8">
           {selectedAction ? (
             <>
-              {/* Clean Core Action Summary + Next Step + Sequential HITL Controls */}
-              <div className="ww-card p-5 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E9ED] dark:border-slate-800 pb-4">
+              {/* Clean Core Action Summary + HITL Progression Rail + Next Step + Sequential HITL Controls */}
+              <BentoCard className="space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ww-border)] pb-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <SeverityBadge severity={getPriority(selectedAction)} />
                       <span
-                        className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${statusPillClasses(
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${statusPillClasses(
                           selectedAction.status
                         )}`}
                       >
                         {selectedAction.status}
                       </span>
                       {isActionOverdue(selectedAction, simulation.simulatedNow) && (
-                        <span className="rounded bg-red-600 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                        <span className="rounded-md bg-red-600 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
                           OVERDUE
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-2 text-lg font-semibold text-[#17263D] dark:text-slate-100">
+                    <h2 className="mt-2 text-lg font-semibold text-[var(--ww-text-primary)]">
                       {selectedAction.buildingName} — {selectedAction.circuitName}
                     </h2>
-                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--ww-text-secondary)]">
                       <span>
-                        Responsible: <strong className="text-[#17263D] dark:text-slate-200">{selectedAction.owner}</strong>
+                        Responsible: <strong className="text-[var(--ww-text-primary)]">{selectedAction.owner}</strong>
                       </span>
                       <span>·</span>
                       <span>
@@ -712,7 +722,7 @@ export const ActionWorkspacePage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => navigate(`/anomalies?id=${linkedAnomaly.id}`)}
-                            className="font-medium text-[#087F78] hover:underline"
+                            className="font-medium text-[#0D9488] hover:underline"
                           >
                             View Alert Evidence
                           </button>
@@ -724,28 +734,84 @@ export const ActionWorkspacePage: React.FC = () => {
                   {linkedPassport && (
                     <button
                       onClick={() => setSelectedPassportId(linkedPassport.id)}
-                      className="rounded-md bg-[#087F78] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#066963]"
+                      className="rounded-xl bg-[#0D9488] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0F766E]"
                     >
                       Open Savings Passport ({linkedPassport.id})
                     </button>
                   )}
                 </div>
 
+                {/* 6-Stage HITL Accountability Progression Rail */}
+                {(() => {
+                  const stageMap: Record<ActionStatus, number> = {
+                    'Pending Review': 1,
+                    'Awaiting Approval': 2,
+                    Approved: 3,
+                    Assigned: 3,
+                    'In Progress': 4,
+                    Completed: 5,
+                    'Awaiting Verification': 6,
+                    Verified: 6,
+                    Closed: 6,
+                    Rejected: 2,
+                  };
+                  const stepIdx = stageMap[selectedAction.status] ?? 1;
+                  const stages = ['Review', 'Approval', 'Assignment', 'Work', 'Completion', 'Verification'];
+                  return (
+                    <div className="space-y-2.5 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/55 p-3.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-[var(--ww-text-primary)]">
+                          HITL Workflow Pipeline
+                        </span>
+                        <span className="font-mono text-[var(--ww-text-secondary)]">
+                          {selectedAction.status === 'Rejected' ? 'Rejected' : `Stage ${stepIdx} / 6`}
+                        </span>
+                      </div>
+                      <AnimatedProgress
+                        value={selectedAction.status === 'Rejected' ? 2 : stepIdx}
+                        max={6}
+                        tone={selectedAction.status === 'Rejected' ? 'red' : 'teal'}
+                      />
+                      <div className="grid grid-cols-3 gap-1.5 text-[10px] sm:grid-cols-6">
+                        {stages.map((st, idx) => {
+                          const sNum = idx + 1;
+                          const done = sNum < stepIdx || selectedAction.status === 'Verified' || selectedAction.status === 'Closed';
+                          const current = sNum === stepIdx && selectedAction.status !== 'Verified' && selectedAction.status !== 'Closed';
+                          return (
+                            <div
+                              key={st}
+                              className={`rounded-lg border px-2 py-1 text-center font-medium ${
+                                done
+                                  ? 'border-teal-500/35 bg-teal-500/10 text-teal-700 dark:text-teal-300'
+                                  : current
+                                    ? 'border-[#0D9488] bg-[#0D9488] text-white'
+                                    : 'border-[var(--ww-border)] bg-[var(--ww-surface)] text-[var(--ww-text-secondary)]'
+                              }`}
+                            >
+                              {st}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Concise Recommended Next Step */}
-                <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-4 text-xs">
+                <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-4 text-xs">
                   <div className="ww-label text-[10px]">Recommended Next Step</div>
-                  <p className="mt-1.5 text-sm font-medium text-[#17263D] dark:text-slate-100">
+                  <p className="mt-1.5 text-sm font-medium text-[var(--ww-text-primary)]">
                     {selectedAction.recommendedAction}
                   </p>
                 </div>
 
                 {/* Focused Sequential Approval / Execution Control */}
-                <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-4 space-y-3">
+                <div className="space-y-3 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#17263D] dark:text-slate-100">
+                    <span className="font-semibold text-[var(--ww-text-primary)]">
                       Human Approval &amp; Execution Gate
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ww-text-secondary)]">
                       <Lock className="h-3 w-3" /> Sequential HITL workflow enforced ({currentRole})
                     </span>
                   </div>
@@ -759,7 +825,7 @@ export const ActionWorkspacePage: React.FC = () => {
                         ? 'Required completion notes describing field check / fix…'
                         : 'Optional approval or operator note…'
                     }
-                    className="w-full rounded-md border border-[#E4E9ED] bg-white px-3 py-1.5 text-xs focus:border-[#087F78] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-2 text-xs text-[var(--ww-text-primary)] focus:border-[#0D9488] focus:outline-none"
                   />
 
                   {transitionFeedback && (
@@ -917,7 +983,7 @@ export const ActionWorkspacePage: React.FC = () => {
                     );
                   })()}
                 </div>
-              </div>
+              </BentoCard>
 
               {/* Collapsed Technical Section 1: Extended Metadata, System Recommendation Details & Notes */}
               <DisclosureSection

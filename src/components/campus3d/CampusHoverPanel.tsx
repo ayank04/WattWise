@@ -25,7 +25,7 @@ export const CampusHoverPanel: React.FC<CampusHoverPanelProps> = ({
   if (powerhouseTelemetry) {
     return (
       <div
-        className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-300 bg-white/95 p-3.5 text-xs shadow-xl backdrop-blur"
+        className="ww-glass pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3.5 text-xs"
         role="status"
         aria-live="polite"
       >
@@ -64,7 +64,7 @@ export const CampusHoverPanel: React.FC<CampusHoverPanelProps> = ({
   if (hoveredMeter) {
     return (
       <div
-        className="pointer-events-auto w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-300 bg-white/95 p-3 text-xs shadow-xl backdrop-blur"
+        className="ww-glass pointer-events-auto w-72 max-w-[calc(100vw-2rem)] rounded-2xl p-3 text-xs"
         role="status"
         aria-live="polite"
       >
@@ -97,7 +97,7 @@ export const CampusHoverPanel: React.FC<CampusHoverPanelProps> = ({
   if (hoveredLandmark) {
     return (
       <div
-        className="pointer-events-auto w-76 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-300 bg-white/95 p-3.5 text-xs shadow-xl backdrop-blur"
+        className="ww-glass pointer-events-auto w-76 max-w-[calc(100vw-2rem)] rounded-2xl p-3.5 text-xs"
         role="status"
         aria-live="polite"
       >
@@ -128,7 +128,7 @@ export const CampusHoverPanel: React.FC<CampusHoverPanelProps> = ({
 
   return (
     <div
-      className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-300 bg-white/95 p-3.5 text-xs shadow-xl backdrop-blur"
+      className="ww-glass pointer-events-auto w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3.5 text-xs"
       role="status"
       aria-live="polite"
     >

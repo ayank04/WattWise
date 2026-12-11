@@ -3,7 +3,7 @@ import type { EChartsOption } from 'echarts';
 import { Activity, AlertTriangle, Cpu, Radio, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
-import { KpiCard } from '../components/common/KpiCard';
+import { AnimatedProgress, BentoCard, MetricCard } from '../components/ui';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
 import { ChartCard } from '../components/charts/ChartCard';
@@ -47,6 +47,7 @@ export const HardwareGatewayPage: React.FC = () => {
         min: 0,
         max: 100,
         axisLabel: { fontSize: 10, color: '#64748b' },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       series: [
         {
@@ -56,14 +57,14 @@ export const HardwareGatewayPage: React.FC = () => {
           itemStyle: {
             color: (p) => {
               const g = sorted[p.dataIndex];
-              if (!g) return '#087F78';
+              if (!g) return '#0D9488';
               return g.heartbeatStatus === 'Offline'
                 ? '#C23B3B'
                 : g.heartbeatStatus === 'Warning'
                   ? '#d97706'
-                  : '#087F78';
+                  : '#0D9488';
             },
-            borderRadius: [4, 4, 0, 0],
+            borderRadius: [6, 6, 0, 0],
           },
           data: sorted.map((g) => g.localBufferUsedPct),
         },
@@ -71,7 +72,7 @@ export const HardwareGatewayPage: React.FC = () => {
           name: 'Packet Loss (%)',
           type: 'bar',
           barMaxWidth: 26,
-          itemStyle: { color: '#64748b', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: '#64748b', borderRadius: [6, 6, 0, 0] },
           data: sorted.map((g) => g.packetLossPct),
         },
       ],
@@ -91,8 +92,7 @@ export const HardwareGatewayPage: React.FC = () => {
 
       {/* Four Concise Health Summary Metrics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Gateway Health"
           value={`${onlineGateways} / ${visibleGateways.length} Online`}
           subtext="Simulated ESP32 edge collectors"
@@ -100,8 +100,7 @@ export const HardwareGatewayPage: React.FC = () => {
           accent={onlineGateways === visibleGateways.length ? 'teal' : 'orange'}
           icon={<Radio className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Meter Health"
           value={`${healthyMeters} / ${visibleMeters.length} Healthy`}
           subtext="Main & sub-meter endpoints"
@@ -109,19 +108,20 @@ export const HardwareGatewayPage: React.FC = () => {
           accent={healthyMeters === visibleMeters.length ? 'teal' : 'orange'}
           icon={<Cpu className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Reading Availability"
-          value={`${dataQuality.overallCompletenessPct}%`}
+          numericValue={dataQuality.overallCompletenessPct}
+          decimals={2}
+          suffix="%"
           subtext={`${dataQuality.missingIntervals} missing · ${dataQuality.staleIntervals} stale`}
           status="DERIVED"
           accent="teal"
           icon={<ShieldCheck className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Connectivity Issues"
-          value={activeConnectivityIssues}
+          numericValue={activeConnectivityIssues}
+          decimals={0}
           subtext={
             activeConnectivityIssues === 0
               ? 'All simulated endpoints responding'
@@ -137,32 +137,42 @@ export const HardwareGatewayPage: React.FC = () => {
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="ww-section-heading">Campus Edge Gateways</h2>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-[var(--ww-text-secondary)]">
             Simulated edge architecture (physical meter wiring not yet active)
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visibleGateways.map((gw) => (
-            <div key={gw.id} className="ww-card p-4 space-y-3">
+            <BentoCard key={gw.id} interactive padding="sm" className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-[#087F78]" />
+                  <Activity className="h-4 w-4 text-[#0D9488]" />
                   <div>
-                    <div className="text-sm font-semibold text-[#17263D] dark:text-slate-100">
+                    <div className="text-sm font-semibold text-[var(--ww-text-primary)]">
                       {gw.buildingName}
                     </div>
-                    <div className="font-mono text-[11px] text-slate-500">{gw.deviceIdentity}</div>
+                    <div className="font-mono text-[11px] text-[var(--ww-text-secondary)]">
+                      {gw.deviceIdentity}
+                    </div>
                   </div>
                 </div>
                 <HealthBadge status={gw.heartbeatStatus} />
               </div>
 
-              <div className="flex items-center justify-between border-t border-[#E4E9ED] dark:border-slate-800 pt-2.5 text-xs text-slate-600 dark:text-slate-300">
-                <span>Uplink: <strong className="font-mono">{gw.uplink}</strong></span>
-                <span className="font-mono">Buffer: {gw.localBufferUsedPct}%</span>
-              </div>
-            </div>
+              <AnimatedProgress
+                label={`Uplink: ${gw.uplink} · Buffer Usage`}
+                value={gw.localBufferUsedPct}
+                max={100}
+                tone={
+                  gw.heartbeatStatus === 'Offline'
+                    ? 'red'
+                    : gw.heartbeatStatus === 'Warning'
+                      ? 'amber'
+                      : 'teal'
+                }
+              />
+            </BentoCard>
           ))}
         </div>
       </section>

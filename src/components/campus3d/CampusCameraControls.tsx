@@ -62,14 +62,14 @@ export const CampusCameraControls: React.FC<CampusCameraControlsProps> = ({
   return (
     <div className="flex flex-col items-end gap-2">
       {/* Compact Primary Toolbar */}
-      <div className="flex flex-wrap items-center justify-end gap-1 rounded-lg border border-[#E4E9ED] dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-1 shadow-sm backdrop-blur">
+      <div className="ww-glass flex flex-wrap items-center justify-end gap-1 rounded-2xl p-1">
         <select
           value={selectedBuildingId ?? ''}
           onChange={(e) => onSelectBuilding(e.target.value || null)}
           aria-label="3D Campus Building Selector"
-          className="rounded-md border border-[#E4E9ED] dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] font-medium text-[#17263D] dark:text-slate-100"
+          className="max-w-[132px] truncate rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2 py-1 text-[11px] font-medium text-[var(--ww-text-primary)]"
         >
-          <option value="">Select Building…</option>
+          <option value="">Building…</option>
           {CAMPUS_BUILDINGS_LAYOUT.map((b) => (
             <option key={b.buildingId} value={b.buildingId}>
               {b.shortLabel}
@@ -82,11 +82,11 @@ export const CampusCameraControls: React.FC<CampusCameraControlsProps> = ({
           onChange={(e) => onSelectCameraPreset(e.target.value as CameraPresetSpec['id'])}
           aria-label="Camera View Preset"
           title="Switch Camera Region View"
-          className="rounded-md border border-[#E4E9ED] dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-[11px] font-medium text-[#17263D] dark:text-slate-100"
+          className="max-w-[132px] truncate rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2 py-1 text-[11px] font-medium text-[var(--ww-text-primary)]"
         >
           {CAMPUS_CAMERA_PRESETS.map((p) => (
             <option key={p.id} value={p.id}>
-              View: {p.label}
+              {p.label}
             </option>
           ))}
         </select>
@@ -95,16 +95,16 @@ export const CampusCameraControls: React.FC<CampusCameraControlsProps> = ({
           type="button"
           onClick={onFocusPowerhouse}
           title="Focus on WattWise Campus Powerhouse"
-          className="inline-flex items-center gap-1 rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 px-2 py-1 text-[11px] font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/70"
+          className="inline-flex items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-500/12 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
         >
-          <Zap className="h-3 w-3 text-amber-700 dark:text-amber-400" /> Powerhouse
+          <Zap className="h-3 w-3 text-amber-600 dark:text-amber-400" /> Powerhouse
         </button>
 
         <button
           type="button"
           onClick={onResetView}
           title="Reset Isometric View"
-          className="inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+          className="inline-flex items-center gap-1 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2 py-1 text-[11px] font-medium text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]"
         >
           <RotateCcw className="h-3 w-3" /> Reset
         </button>
@@ -113,7 +113,7 @@ export const CampusCameraControls: React.FC<CampusCameraControlsProps> = ({
           type="button"
           onClick={onTopDownView}
           title="Top-Down Aerial View"
-          className="inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+          className="inline-flex items-center gap-1 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2 py-1 text-[11px] font-medium text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]"
         >
           <Compass className="h-3 w-3" /> Top
         </button>
@@ -123,7 +123,7 @@ export const CampusCameraControls: React.FC<CampusCameraControlsProps> = ({
           onClick={onToggleFullscreen}
           title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen 3D View'}
           aria-label="Toggle Fullscreen"
-          className="rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+          className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] p-1.5 text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]"
         >
           {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
         </button>
@@ -134,10 +134,10 @@ export const CampusCameraControls: React.FC<CampusCameraControlsProps> = ({
           aria-expanded={moreOpen}
           aria-label="More Camera & Tour Controls"
           title="Zoom, Guided Tours & Help"
-          className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
+          className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-medium ${
             moreOpen || tourActive || powerDemoActive
-              ? 'border-[#087F78] bg-[#087F78]/10 text-[#087F78] dark:text-teal-300'
-              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+              ? 'border-[#0D9488]/50 bg-[#0D9488]/15 text-[#0D9488] dark:text-teal-300'
+              : 'border-[var(--ww-border)] bg-[var(--ww-surface)] text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]'
           }`}
         >
           <MoreHorizontal className="h-3.5 w-3.5" />
@@ -146,7 +146,7 @@ export const CampusCameraControls: React.FC<CampusCameraControlsProps> = ({
 
       {/* Collapsible Secondary Camera & Guided Tour Strip */}
       {moreOpen && (
-        <div className="flex flex-wrap items-center justify-end gap-1 rounded-lg border border-[#E4E9ED] dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-1.5 shadow-md backdrop-blur">
+        <div className="ww-glass flex flex-wrap items-center justify-end gap-1 rounded-2xl p-1.5">
           <button
             type="button"
             onClick={() => onZoom(0.82)}

@@ -40,9 +40,9 @@ export const CampusLayers: React.FC<CampusLayersProps> = ({
     <div className="flex flex-col items-start gap-1.5">
       {/* Collapsible Advanced Modes & Layer Controls Panel */}
       {expanded && (
-        <div className="w-full max-w-2xl rounded-lg border border-[#E4E9ED] dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-md backdrop-blur">
+        <div className="ww-glass w-full max-w-2xl rounded-2xl p-3">
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#087F78] dark:text-teal-400 mr-1">
+            <span className="mr-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#0D9488] dark:text-teal-400">
               <SlidersHorizontal className="h-3 w-3" /> Modes:
             </span>
             {MODE_PRESETS.map((m) => (
@@ -51,10 +51,10 @@ export const CampusLayers: React.FC<CampusLayersProps> = ({
                 type="button"
                 onClick={() => onSelectMode(m.id)}
                 aria-pressed={activeMode === m.id}
-                className={`rounded px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                className={`rounded-lg px-2.5 py-0.5 text-[10px] font-semibold transition-colors ${
                   activeMode === m.id
-                    ? 'bg-[#087F78] text-white'
-                    : 'border border-[#E4E9ED] dark:border-slate-700 bg-[#F5F7F8] dark:bg-slate-800 text-[#17263D] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                    ? 'bg-[#0D9488] text-white'
+                    : 'border border-[var(--ww-border)] bg-[var(--ww-surface)] text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]'
                 }`}
               >
                 {m.label}
@@ -62,8 +62,8 @@ export const CampusLayers: React.FC<CampusLayersProps> = ({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E4E9ED] dark:border-slate-800 pt-2">
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 mr-1">
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--ww-border)] pt-2">
+            <span className="mr-1 inline-flex items-center gap-1 text-[10px] font-semibold uppercase text-[var(--ww-text-secondary)]">
               <Layers className="h-3 w-3" /> Layers:
             </span>
             {LAYER_OPTIONS.map((opt) => {
@@ -74,10 +74,10 @@ export const CampusLayers: React.FC<CampusLayersProps> = ({
                   type="button"
                   onClick={() => onToggle(opt.key)}
                   aria-pressed={active}
-                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  className={`rounded-lg px-2.5 py-0.5 text-[10px] font-medium transition-colors ${
                     active
-                      ? 'bg-[#17263D] dark:bg-teal-700 text-white'
-                      : 'border border-[#E4E9ED] dark:border-slate-700 bg-[#F5F7F8] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      ? 'border border-teal-500/40 bg-teal-500/15 text-teal-800 dark:text-teal-200'
+                      : 'border border-[var(--ww-border)] bg-[var(--ww-surface)] text-[var(--ww-text-secondary)] hover:bg-[var(--ww-surface-elevated)]'
                   }`}
                 >
                   {opt.label}
@@ -89,14 +89,14 @@ export const CampusLayers: React.FC<CampusLayersProps> = ({
       )}
 
       {/* Compact Single-Row HUD Bar: Collapsible Layers Toggle + Mode Select + Concise Legend */}
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E4E9ED] dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 px-2.5 py-1.5 text-[10px] shadow-sm backdrop-blur">
+      <div className="ww-glass flex flex-wrap items-center gap-2 rounded-2xl px-3 py-1.5 text-[10px]">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="inline-flex items-center gap-1.5 rounded border border-[#E4E9ED] dark:border-slate-700 bg-[#F5F7F8] dark:bg-slate-800 px-2 py-1 text-[11px] font-semibold text-[#17263D] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]"
         >
-          <Layers className="h-3 w-3 text-[#087F78] dark:text-teal-400" />
+          <Layers className="h-3 w-3 text-[#0D9488] dark:text-teal-400" />
           Layers
           {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}
         </button>

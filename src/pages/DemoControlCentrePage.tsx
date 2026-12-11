@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
+import { BentoCard, useToast } from '../components/ui';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { DataStatusBadge } from '../components/common/StatusBadge';
 import type { DemoScenarioType } from '../types/domain';
@@ -57,6 +58,7 @@ const SCENARIOS: Array<{
 ];
 
 export const DemoControlCentrePage: React.FC = () => {
+  const { pushToast } = useToast();
   const {
     buildings,
     simulation,
@@ -81,11 +83,13 @@ export const DemoControlCentrePage: React.FC = () => {
   const handleStartScenario = () => {
     const msg = injectDemoScenario(selectedScenario, selectedBuildingId);
     setLastEventLog(msg);
+    pushToast(`Injected scenario: ${activeScenarioSpec.label}.`, 'success');
   };
 
   const handleReset = () => {
     resetDemo();
     setLastEventLog('Demonstration dataset and LocalStorage reset to initial deterministic baseline.');
+    pushToast('Demonstration state reset to seeded baseline.', 'info');
   };
 
   return (
@@ -107,8 +111,8 @@ export const DemoControlCentrePage: React.FC = () => {
 
       {/* Focused Scenario Launcher & Simulation Status */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="ww-card p-6 space-y-5 lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E9ED] dark:border-slate-800 pb-3">
+        <BentoCard padding="lg" className="space-y-5 lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ww-border)] pb-3">
             <h2 className="ww-section-heading">Run Demonstration Scenario</h2>
             <DataStatusBadge status="SIMULATED" />
           </div>
@@ -116,7 +120,7 @@ export const DemoControlCentrePage: React.FC = () => {
           <div className="space-y-2">
             <label
               htmlFor="demo-scenario-select"
-              className="block text-xs font-medium text-slate-600 dark:text-slate-300"
+              className="block text-xs font-medium text-[var(--ww-text-secondary)]"
             >
               Scenario Selector
             </label>
@@ -124,7 +128,7 @@ export const DemoControlCentrePage: React.FC = () => {
               id="demo-scenario-select"
               value={selectedScenario}
               onChange={(e) => setSelectedScenario(e.target.value as DemoScenarioType)}
-              className="w-full rounded-md border border-[#E4E9ED] bg-white px-3 py-2 text-xs font-medium text-[#17263D]"
+              className="w-full rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-2 text-xs font-medium text-[var(--ww-text-primary)]"
             >
               {SCENARIOS.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -134,11 +138,11 @@ export const DemoControlCentrePage: React.FC = () => {
             </select>
           </div>
 
-          <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-4 text-xs">
-            <div className="font-semibold text-[#17263D] dark:text-slate-100">
+          <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-4 text-xs">
+            <div className="font-semibold text-[var(--ww-text-primary)]">
               {activeScenarioSpec.label}
             </div>
-            <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-1 leading-relaxed text-[var(--ww-text-secondary)]">
               {activeScenarioSpec.description}
             </p>
           </div>
@@ -147,59 +151,59 @@ export const DemoControlCentrePage: React.FC = () => {
             <button
               type="button"
               onClick={handleStartScenario}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#087F78] px-4 py-2 text-xs font-semibold text-white hover:bg-[#066963]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F766E]"
             >
               <Play className="h-3.5 w-3.5" /> Start Scenario
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-red-400/40 bg-[var(--ww-surface)] px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Reset Demo
             </button>
           </div>
-        </div>
+        </BentoCard>
 
         {/* Concise Simulation Status Card */}
-        <div className="ww-card p-6 flex flex-col justify-between lg:col-span-4 text-xs">
+        <BentoCard padding="lg" className="flex flex-col justify-between text-xs lg:col-span-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="ww-section-heading">Simulation Status</h2>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   simulation.isPaused
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-emerald-100 text-[#087F78]'
+                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    : 'bg-emerald-500/15 text-[#0D9488] dark:text-emerald-300'
                 }`}
               >
                 {simulation.isPaused ? 'Paused' : 'Active'}
               </span>
             </div>
 
-            <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3">
-              <div className="text-[11px] text-slate-500">Simulated Campus Time</div>
-              <div className="mt-1 font-mono text-sm font-semibold text-[#17263D] dark:text-slate-100">
+            <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-3">
+              <div className="text-[11px] text-[var(--ww-text-secondary)]">Simulated Campus Time</div>
+              <div className="mt-1 font-mono text-sm font-semibold text-[var(--ww-text-primary)]">
                 {simulation.simulatedNow.slice(0, 16).replace('T', ' ')} IST
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 p-2.5">
-                <div className="text-[10px] uppercase text-slate-500">Alerts</div>
-                <div className="mt-0.5 font-mono text-base font-bold">{anomalies.length}</div>
+              <div className="rounded-xl border border-[var(--ww-border)] p-2.5">
+                <div className="text-[10px] uppercase text-[var(--ww-text-secondary)]">Alerts</div>
+                <div className="mt-0.5 font-mono text-base font-bold text-[var(--ww-text-primary)]">{anomalies.length}</div>
               </div>
-              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 p-2.5">
-                <div className="text-[10px] uppercase text-slate-500">Actions</div>
-                <div className="mt-0.5 font-mono text-base font-bold">{actions.length}</div>
+              <div className="rounded-xl border border-[var(--ww-border)] p-2.5">
+                <div className="text-[10px] uppercase text-[var(--ww-text-secondary)]">Actions</div>
+                <div className="mt-0.5 font-mono text-base font-bold text-[var(--ww-text-primary)]">{actions.length}</div>
               </div>
-              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 p-2.5">
-                <div className="text-[10px] uppercase text-slate-500">Ledger</div>
-                <div className="mt-0.5 font-mono text-base font-bold">{ledger.length}</div>
+              <div className="rounded-xl border border-[var(--ww-border)] p-2.5">
+                <div className="text-[10px] uppercase text-[var(--ww-text-secondary)]">Ledger</div>
+                <div className="mt-0.5 font-mono text-base font-bold text-[var(--ww-text-primary)]">{ledger.length}</div>
               </div>
             </div>
           </div>
-        </div>
+        </BentoCard>
       </div>
 
       {/* Expandable Advanced Controls, Target Parameters & Injection Log */}

@@ -3,62 +3,66 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --ww-bg: #f3f5f1;
+  --ww-bg: #f4f7fa;
   --ww-surface: #ffffff;
-  --ww-surface-elevated: #f8faf6;
-  --ww-surface-muted: #e9eee8;
-  --ww-navy: #17352f;
-  --ww-navy-hover: #204940;
-  /* Theme-following sidebar tokens (Light Theme default) */
-  --ww-sidebar-bg: rgba(250, 252, 248, 0.88);
-  --ww-sidebar-surface: rgba(232, 239, 231, 0.78);
-  --ww-sidebar-border: rgba(129, 151, 135, 0.22);
-  --ww-sidebar-text: #17352f;
-  --ww-sidebar-text-muted: #64786d;
-  --ww-sidebar-hover: rgba(219, 231, 218, 0.75);
-  --ww-sidebar-active-bg: #1f6256;
+  --ww-surface-elevated: #edf2f6;
+  --ww-surface-muted: #e2e8f0;
+  --ww-navy: #101c2c;
+  --ww-navy-hover: #17283c;
+  --ww-glass: rgba(255, 255, 255, 0.82);
+  --ww-glass-subtle: rgba(255, 255, 255, 0.68);
+  --ww-glass-border: rgba(226, 232, 240, 0.88);
+  /* Theme-following floating sidebar tokens (Light Theme default) */
+  --ww-sidebar-bg: rgba(255, 255, 255, 0.90);
+  --ww-sidebar-surface: #edf2f6;
+  --ww-sidebar-border: rgba(226, 232, 240, 0.92);
+  --ww-sidebar-text: #172638;
+  --ww-sidebar-text-muted: #64748b;
+  --ww-sidebar-hover: rgba(237, 242, 246, 0.95);
+  --ww-sidebar-active-bg: #0d9488;
   --ww-sidebar-active-text: #ffffff;
   --ww-sidebar: var(--ww-sidebar-bg);
-  --ww-border: #e1e8df;
-  --ww-border-strong: #c5d2c4;
-  --ww-text-primary: #18342f;
-  --ww-text-secondary: #4a6259;
-  --ww-text-muted: #708178;
-  --ww-accent: #1f7667;
-  --ww-accent-hover: #195e53;
-  --ww-accent-secondary: #49a27d;
-  --ww-success: #32865f;
+  --ww-border: #e2e8f0;
+  --ww-border-strong: #cbd5e1;
+  --ww-text-primary: #172638;
+  --ww-text-secondary: #475569;
+  --ww-text-muted: #64748b;
+  --ww-accent: #0d9488;
+  --ww-accent-hover: #0f766e;
+  --ww-accent-secondary: #10b981;
+  --ww-success: #10b981;
   --ww-warning: #d97706;
-  --ww-critical: #c23b3b;
-  --ww-hover: #f3f6f8;
-  --ww-shadow-card: 0 2px 8px -5px rgba(29, 55, 42, 0.16), 0 1px 2px rgba(29, 55, 42, 0.045);
-  --ww-shadow-float: 0 22px 56px -28px rgba(18, 46, 36, 0.30), 0 6px 18px -10px rgba(18, 46, 36, 0.16);
+  --ww-critical: #dc2626;
+  --ww-hover: #edf2f6;
+  --ww-shadow-card: 0 1px 2px rgba(16, 28, 44, 0.04), 0 6px 18px -10px rgba(16, 28, 44, 0.07);
+  --ww-shadow-float: 0 22px 48px -18px rgba(16, 28, 44, 0.16), 0 4px 14px -4px rgba(16, 28, 44, 0.06);
 
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
 }
 
-/* Centralised Typography & Surface Utilities (Theme-Ready Tokens) */
+/* Centralised Typography & Surface Utilities (Phase G Design System) */
 .ww-page-title {
-  font-size: clamp(1.5rem, 1.1rem + 0.8vw, 2rem);
-  line-height: 1.25;
-  font-weight: 650;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.375rem, 1.08rem + 0.75vw, 1.75rem);
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.028em;
   color: var(--ww-text-primary);
 }
 
 .ww-section-heading {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.35;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--ww-text-primary);
 }
 
 .ww-card-heading {
-  font-size: 0.8125rem;
+  font-size: 0.84375rem;
   line-height: 1.35;
   font-weight: 600;
+  letter-spacing: -0.008em;
   color: var(--ww-text-primary);
 }
 
@@ -66,15 +70,15 @@
   font-size: 0.6875rem;
   line-height: 1.25;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.055em;
   text-transform: uppercase;
   color: var(--ww-text-muted);
 }
 
 .ww-kpi-value {
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--ww-text-primary);
 }
 
@@ -83,11 +87,23 @@
   border: 1px solid var(--ww-border);
   border-radius: 1rem;
   box-shadow: var(--ww-shadow-card);
+  transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms ease;
 }
 
-/* WattWise bento surfaces: soft edges for data, atmospheric chrome for navigation. */
-.ww-card {
+.ww-bento {
+  background-color: var(--ww-surface);
+  border: 1px solid var(--ww-border);
+  border-radius: 1.05rem;
+  box-shadow: var(--ww-shadow-card);
   transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.ww-glass {
+  background-color: var(--ww-glass);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--ww-glass-border);
+  box-shadow: var(--ww-shadow-float);
 }
 
 .ww-card-interactive:hover {
@@ -95,18 +111,10 @@
 }
 
 header.sticky {
-  background: color-mix(in srgb, var(--ww-surface) 82%, transparent) !important;
-  border-color: color-mix(in srgb, var(--ww-border) 78%, transparent) !important;
-  box-shadow: 0 1px 0 rgba(35, 67, 49, 0.035), 0 8px 26px -22px rgba(20, 55, 37, 0.25);
-  backdrop-filter: blur(18px) saturate(145%);
-}
-
-.ww-page-title {
-  line-height: 1.12;
-}
-
-.ww-section-heading {
-  letter-spacing: -0.018em;
+  background: color-mix(in srgb, var(--ww-surface) 84%, transparent) !important;
+  border-color: color-mix(in srgb, var(--ww-border) 82%, transparent) !important;
+  box-shadow: 0 1px 0 rgba(16, 28, 44, 0.04), 0 8px 24px -20px rgba(16, 28, 44, 0.22);
+  backdrop-filter: blur(16px) saturate(145%);
 }
 
 html {
@@ -115,24 +123,27 @@ html {
 }
 
 html.dark {
-  --ww-bg: #0b1220;
-  --ww-surface: #131c2e;
-  --ww-surface-elevated: #1b263b;
+  --ww-bg: #080f1c;
+  --ww-surface: #111c2d;
+  --ww-surface-elevated: #19273a;
   --ww-surface-muted: #1e293b;
-  /* Theme-following sidebar tokens (Dark Theme) */
-  --ww-sidebar-bg: #0f172a;
-  --ww-sidebar-surface: #162033;
-  --ww-sidebar-border: #25324a;
+  --ww-glass: rgba(17, 28, 45, 0.82);
+  --ww-glass-subtle: rgba(25, 39, 58, 0.72);
+  --ww-glass-border: rgba(148, 163, 184, 0.16);
+  /* Theme-following floating sidebar tokens (Dark Theme) */
+  --ww-sidebar-bg: rgba(17, 28, 45, 0.90);
+  --ww-sidebar-surface: #19273a;
+  --ww-sidebar-border: rgba(148, 163, 184, 0.15);
   --ww-sidebar-text: #f1f5f9;
   --ww-sidebar-text-muted: #94a3b8;
-  --ww-sidebar-hover: #1e293b;
+  --ww-sidebar-hover: rgba(148, 163, 184, 0.12);
   --ww-sidebar-active-bg: #0d9488;
   --ww-sidebar-active-text: #ffffff;
   --ww-sidebar: var(--ww-sidebar-bg);
-  --ww-border: #25324a;
-  --ww-border-strong: #334155;
+  --ww-border: rgba(148, 163, 184, 0.15);
+  --ww-border-strong: rgba(148, 163, 184, 0.28);
   --ww-text-primary: #f1f5f9;
-  --ww-text-secondary: #cbd5e1;
+  --ww-text-secondary: #94a3b8;
   --ww-text-muted: #94a3b8;
   --ww-accent: #14b8a6;
   --ww-accent-hover: #2dd4bf;
@@ -140,8 +151,8 @@ html.dark {
   --ww-success: #34d399;
   --ww-warning: #fbbf24;
   --ww-critical: #f87171;
-  --ww-hover: #1e293b;
-  --ww-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --ww-hover: #19273a;
+  --ww-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.03);
   --ww-shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(148, 163, 184, 0.14);
 
   color-scheme: dark;

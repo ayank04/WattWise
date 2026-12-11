@@ -255,11 +255,24 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
       series.push({
         name: `Observed (${metricUnit})`,
         type: 'line',
-        smooth: 0.25,
+        smooth: 0.28,
         showSymbol: false,
         connectNulls: false,
-        lineStyle: { width: 2.2, color: '#0f766e' },
-        itemStyle: { color: '#0f766e' },
+        lineStyle: { width: 2.4, color: '#0D9488' },
+        itemStyle: { color: '#0D9488' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(13, 148, 136, 0.18)' },
+              { offset: 1, color: 'rgba(13, 148, 136, 0.01)' },
+            ],
+          },
+        },
         markArea: {
           silent: true,
           label: { fontSize: 9, color: '#475569', position: 'insideTopLeft' },
@@ -268,9 +281,9 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
         markPoint:
           visibleSeries.peak && peakIdx >= 0
             ? {
-                symbolSize: 42,
-                itemStyle: { color: '#0B1E36' },
-                label: { fontSize: 9, color: '#ffffff' },
+                symbolSize: 44,
+                itemStyle: { color: '#101C2C' },
+                label: { fontSize: 9, fontWeight: 600, color: '#ffffff' },
                 data: [
                   {
                     name: 'Peak',
@@ -351,7 +364,7 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
         bottom: 28,
         textStyle: { fontSize: 11, color: '#334155' },
       },
-      grid: { left: 12, right: 20, top: 28, bottom: 84, containLabel: true },
+      grid: { left: 12, right: 20, top: 44, bottom: 84, containLabel: true },
       xAxis: {
         type: 'category',
         data: labels,
@@ -363,7 +376,7 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
         min: 0,
         nameTextStyle: { fontSize: 10, color: '#64748b' },
         axisLabel: { fontSize: 10, color: '#64748b' },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       dataZoom: [
         { type: 'inside', start: 0, end: 100 },
@@ -414,17 +427,19 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
       controlsSlot={
         <div className="space-y-2.5 text-xs">
           {/* Primary Toolbar: Range, Metric Unit, Building, Circuit, Classroom Scenario */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 p-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/70 p-2">
             <div className="flex flex-wrap items-center gap-2">
               {/* Power (kW) vs Energy (kWh) strict toggle */}
-              <div className="inline-flex rounded border border-slate-300 bg-white p-0.5">
+              <div className="inline-flex rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] p-0.5">
                 {(['kW', 'kWh'] as MetricUnit[]).map((u) => (
                   <button
                     key={u}
                     type="button"
                     onClick={() => setMetricUnit(u)}
-                    className={`rounded px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                      metricUnit === u ? 'bg-[#0B1E36] text-white' : 'text-slate-600'
+                    className={`rounded-md px-2.5 py-0.5 font-mono text-[11px] font-semibold transition-colors ${
+                      metricUnit === u
+                        ? 'bg-[#0D9488] text-white shadow-2xs'
+                        : 'text-[var(--ww-text-secondary)] hover:text-[var(--ww-text-primary)]'
                     }`}
                   >
                     {u}
@@ -433,7 +448,7 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
               </div>
 
               {/* Range presets */}
-              <div className="inline-flex rounded border border-slate-300 bg-white p-0.5">
+              <div className="inline-flex rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] p-0.5">
                 {(
                   [
                     { id: '1', label: 'Daily (24h)' },
@@ -446,8 +461,10 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
                     key={r.id}
                     type="button"
                     onClick={() => setRangePreset(r.id)}
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                      rangePreset === r.id ? 'bg-teal-600 text-white' : 'text-slate-600'
+                    className={`rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                      rangePreset === r.id
+                        ? 'bg-[#0D9488] text-white shadow-2xs'
+                        : 'text-[var(--ww-text-secondary)] hover:text-[var(--ww-text-primary)]'
                     }`}
                   >
                     {r.label}
@@ -462,7 +479,7 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
                     value={customStart}
                     onChange={(e) => setCustomStart(e.target.value)}
                     aria-label="Custom start date"
-                    className="rounded border border-slate-300 bg-white px-1.5 py-0.5"
+                    className="rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2 py-0.5 text-[var(--ww-text-primary)]"
                   />
                   <span>–</span>
                   <input
@@ -470,7 +487,7 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
                     value={customEnd}
                     onChange={(e) => setCustomEnd(e.target.value)}
                     aria-label="Custom end date"
-                    className="rounded border border-slate-300 bg-white px-1.5 py-0.5"
+                    className="rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2 py-0.5 text-[var(--ww-text-primary)]"
                   />
                 </div>
               )}
@@ -480,7 +497,7 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
                   value={buildingId}
                   onChange={(e) => onBuildingChange(e.target.value)}
                   aria-label="Chart building filter"
-                  className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium"
+                  className="rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ww-text-primary)]"
                 >
                   <option value="ALL">Entire Campus</option>
                   {buildings.map((b) => (
@@ -496,7 +513,7 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
                   value={effectiveCircuitId}
                   onChange={(e) => onCircuitChange(e.target.value)}
                   aria-label="Chart circuit filter"
-                  className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium"
+                  className="rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ww-text-primary)]"
                 >
                   <option value="MAIN">Main Meter Aggregate</option>
                   {availableCircuits.map((c) => (
@@ -512,9 +529,9 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
               <button
                 type="button"
                 onClick={inspectClassroomScenario}
-                className="inline-flex items-center gap-1 rounded border border-orange-300 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-900 hover:bg-orange-100"
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-500/15 dark:text-amber-300"
               >
-                <Sparkles className="h-3 w-3 text-orange-600" />
+                <Sparkles className="h-3 w-3 text-amber-600 dark:text-amber-400" />
                 Inspect 1.8 kW vs 0.3 kW Classroom Case
               </button>
             )}
@@ -522,7 +539,7 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
 
           {/* Series Visibility Toggles */}
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="inline-flex items-center gap-1 font-medium text-slate-500 mr-1">
+            <span className="mr-1 inline-flex items-center gap-1 font-medium text-[var(--ww-text-secondary)]">
               <Eye className="h-3 w-3" /> Layers:
             </span>
             {(
@@ -545,8 +562,8 @@ export const AdvancedEnergyTimelineChart: React.FC<AdvancedEnergyTimelineChartPr
                   aria-pressed={active}
                   className={`rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
                     active
-                      ? 'border-[#0B1E36] bg-[#0B1E36] text-white'
-                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                      ? 'border-teal-500/40 bg-teal-500/12 text-teal-800 dark:border-teal-400/35 dark:bg-teal-500/20 dark:text-teal-200'
+                      : 'border-[var(--ww-border)] bg-[var(--ww-surface)] text-[var(--ww-text-secondary)] hover:bg-[var(--ww-surface-elevated)]'
                   }`}
                 >
                   {t.label}

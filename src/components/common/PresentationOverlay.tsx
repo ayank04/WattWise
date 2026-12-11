@@ -213,7 +213,7 @@ export const PresentationOverlay: React.FC = () => {
   return (
     <section
       aria-label="WattWise Interactive Presentation Controls"
-      className="no-print sticky top-0 z-[60] border-b border-slate-700/80 bg-[#0B1E36] text-white shadow-lg"
+      className="no-print sticky top-0 z-[60] border-b border-white/10 bg-[#080F1C]/92 text-white shadow-xl backdrop-blur-xl"
     >
       <div className="mx-auto max-w-[1440px] px-4 py-3.5 sm:px-6">
         {/* Clean Minimal Presenter Controls Bar */}

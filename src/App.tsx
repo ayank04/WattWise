@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { WattWiseProvider } from './store/WattWiseContext';
 import { AppShell } from './components/layout/AppShell';
 import { PresentationOverlay } from './components/common/PresentationOverlay';
-import { LoadingIndicator } from './components/ui/LoadingState';
+import { NotificationToastProvider, SkeletonLoader } from './components/ui';
 
 const CampusOverviewPage = lazy(() =>
   import('./pages/CampusOverviewPage').then((m) => ({ default: m.CampusOverviewPage }))
@@ -52,14 +52,22 @@ const DemoControlCentrePage = lazy(() =>
 );
 
 const RouteLoadingFallback: React.FC = () => (
-  <LoadingIndicator label="Loading WattWise module…" />
+  <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <SkeletonLoader variant="card" />
+      <SkeletonLoader variant="card" />
+      <SkeletonLoader variant="card" />
+    </div>
+    <SkeletonLoader variant="chart" />
+  </div>
 );
 
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
-      <WattWiseProvider>
-        <AppShell presentationOverlay={<PresentationOverlay />}>
+      <NotificationToastProvider>
+        <WattWiseProvider>
+          <AppShell presentationOverlay={<PresentationOverlay />}>
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
               <Route path="/" element={<CampusOverviewPage />} />
@@ -82,6 +90,7 @@ export const App: React.FC = () => {
           </Suspense>
         </AppShell>
       </WattWiseProvider>
+      </NotificationToastProvider>
     </BrowserRouter>
   );
 };

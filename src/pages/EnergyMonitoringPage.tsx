@@ -3,10 +3,9 @@ import type { EChartsOption } from 'echarts';
 import { Activity, Clock, Info, Layers, TrendingUp, Zap } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
-import { KpiCard } from '../components/common/KpiCard';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
 import { ChartCard } from '../components/charts/ChartCard';
-import { LoadingIndicator } from '../components/ui/LoadingState';
+import { BentoCard, MetricCard, SkeletonLoader } from '../components/ui';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { DataStatusBadge } from '../components/common/StatusBadge';
 import { computeCampusTotals, filterReadings } from '../services/readingService';
@@ -118,14 +117,27 @@ export const EnergyMonitoringPage: React.FC = () => {
         name: 'kWh',
         min: 0,
         axisLabel: { fontSize: 10, color: '#64748b' },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       series: [
         {
           name: 'Daily Observed (kWh)',
           type: 'bar',
           barMaxWidth: 26,
-          itemStyle: { color: '#087F78', borderRadius: [4, 4, 0, 0] },
+          itemStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: '#0D9488' },
+                { offset: 1, color: '#14B8A6' },
+              ],
+            },
+            borderRadius: [6, 6, 0, 0],
+          },
           data: obsVals,
         },
         {
@@ -171,12 +183,12 @@ export const EnergyMonitoringPage: React.FC = () => {
         name: 'kWh',
         min: 0,
         axisLabel: { fontSize: 10, color: '#64748b' },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       yAxis: {
         type: 'category',
         data: rows.map((r) => r.label),
-        axisLabel: { fontSize: 10, color: '#334155' },
+        axisLabel: { fontSize: 10, color: '#64748b' },
       },
       series: [
         {
@@ -186,11 +198,11 @@ export const EnergyMonitoringPage: React.FC = () => {
           itemStyle: {
             color: (params) => {
               const item = rows[params.dataIndex];
-              if (!item) return '#087F78';
-              if (item.id === activeCircuit?.id) return '#17263D';
-              return item.isShared ? '#d97706' : '#087F78';
+              if (!item) return '#0D9488';
+              if (item.id === activeCircuit?.id) return '#101C2C';
+              return item.isShared ? '#d97706' : '#0D9488';
             },
-            borderRadius: [0, 4, 4, 0],
+            borderRadius: [0, 6, 6, 0],
           },
           data: rows.map((r) => r.kwh),
         },
@@ -237,20 +249,35 @@ export const EnergyMonitoringPage: React.FC = () => {
         name: 'kW',
         min: 0,
         axisLabel: { fontSize: 10, color: '#64748b' },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       series: [
         {
           name: 'Weekday Avg (kW)',
           type: 'line',
           smooth: true,
-          lineStyle: { color: '#0f766e', width: 2 },
+          showSymbol: false,
+          lineStyle: { color: '#0D9488', width: 2.2 },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(13, 148, 136, 0.16)' },
+                { offset: 1, color: 'rgba(13, 148, 136, 0.01)' },
+              ],
+            },
+          },
           data: wkday.map((b) => (b.n > 0 ? Number((b.sum / b.n).toFixed(2)) : 0)),
         },
         {
           name: 'Weekend Avg (kW)',
           type: 'line',
           smooth: true,
+          showSymbol: false,
           lineStyle: { color: '#f97316', width: 2 },
           data: wkend.map((b) => (b.n > 0 ? Number((b.sum / b.n).toFixed(2)) : 0)),
         },
@@ -388,7 +415,7 @@ export const EnergyMonitoringPage: React.FC = () => {
             value={globalBuildingId}
             onChange={(e) => setGlobalBuildingId(e.target.value)}
             aria-label="Monitoring building filter"
-            className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D] shadow-2xs"
+            className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)] shadow-2xs"
           >
             <option value="ALL">Entire Campus (All 5 Blocks)</option>
             {buildings.map((b) => (
@@ -402,10 +429,11 @@ export const EnergyMonitoringPage: React.FC = () => {
 
       {/* Primary KPIs: Consumption, Current Demand, Peak Demand, Expected Energy Use */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
-          size="compact"
-          label={globalDateRangeDays === 7 ? 'Seven-Day Consumption' : `${globalDateRangeDays}-Day Consumption`}
-          value={`${activeBuildingTotal.totalKwh.toLocaleString()} kWh`}
+        <MetricCard
+          label={globalDateRangeDays === 7 ? '7-Day Consumption' : `${globalDateRangeDays}-Day Consumption`}
+          numericValue={activeBuildingTotal.totalKwh}
+          decimals={1}
+          suffix=" kWh"
           subtext={
             globalBuildingId === 'ALL'
               ? 'All 5 Campus Buildings'
@@ -415,27 +443,30 @@ export const EnergyMonitoringPage: React.FC = () => {
           accent="teal"
           icon={<Zap className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Current Demand"
-          value={`${activeBuildingTotal.currentDemandKw} kW`}
+          numericValue={activeBuildingTotal.currentDemandKw}
+          decimals={2}
+          suffix=" kW"
           subtext="Latest 15-min interval"
           status="SIMULATED"
           icon={<Activity className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Peak Demand"
-          value={`${activeBuildingTotal.peakDemandKw} kW`}
+          numericValue={activeBuildingTotal.peakDemandKw}
+          decimals={2}
+          suffix=" kW"
           subtext={`Recorded @ ${activeBuildingTotal.peakTimestamp.slice(11, 16) || '--:--'} IST`}
           status="SIMULATED"
           accent="orange"
           icon={<TrendingUp className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Expected Energy Use"
-          value={`${activeBuildingTotal.expectedTotalKwh.toLocaleString()} kWh`}
+          numericValue={activeBuildingTotal.expectedTotalKwh}
+          decimals={1}
+          suffix=" kWh"
           subtext="Scheduled baseline reference"
           status="DERIVED"
           icon={<Clock className="h-4 w-4" />}
@@ -444,7 +475,7 @@ export const EnergyMonitoringPage: React.FC = () => {
 
       {/* Primary Campus / Building Energy Trend Chart */}
       <div>
-        <Suspense fallback={<LoadingIndicator label="Loading interactive energy chart…" />}>
+        <Suspense fallback={<SkeletonLoader variant="chart" />}>
           <AdvancedEnergyTimelineChart
             buildingId={globalBuildingId}
             onBuildingChange={setGlobalBuildingId}
@@ -656,14 +687,14 @@ export const EnergyMonitoringPage: React.FC = () => {
         </div>
 
         {/* Building Shared vs Dedicated Summary */}
-        <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+        <BentoCard padding="md" className="mt-5">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-[var(--ww-text-primary)]">
               All 5 Buildings — Shared vs Individually Mapped Areas ({globalDateRangeDays}d)
             </h3>
             <DataStatusBadge status="SIMULATED" />
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {campusTotals.byBuilding.map((b) => {
               const sharedKwh = circuits
                 .filter((c) => c.buildingId === b.buildingId && c.isSharedFeeder)
@@ -679,18 +710,18 @@ export const EnergyMonitoringPage: React.FC = () => {
               return (
                 <div
                   key={b.buildingId}
-                  className="rounded-md border border-slate-200 bg-white p-3 text-xs"
+                  className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-3 text-xs"
                 >
-                  <div className="font-semibold text-slate-900">{b.buildingName}</div>
+                  <div className="font-semibold text-[var(--ww-text-primary)]">{b.buildingName}</div>
                   <div className="mt-2 flex justify-between">
-                    <span className="text-slate-500">Dedicated</span>
-                    <span className="font-mono font-medium tabular-nums">
+                    <span className="text-[var(--ww-text-secondary)]">Dedicated</span>
+                    <span className="font-mono font-medium tabular-nums text-[var(--ww-text-primary)]">
                       {dedicatedKwh.toFixed(0)} kWh
                     </span>
                   </div>
                   <div className="mt-1 flex justify-between">
-                    <span className="text-slate-500">Shared Feeder</span>
-                    <span className="font-mono font-medium text-amber-700 tabular-nums">
+                    <span className="text-[var(--ww-text-secondary)]">Shared Feeder</span>
+                    <span className="font-mono font-medium text-amber-600 dark:text-amber-400 tabular-nums">
                       {sharedKwh.toFixed(0)} kWh
                     </span>
                   </div>
@@ -698,7 +729,7 @@ export const EnergyMonitoringPage: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </BentoCard>
       </DisclosureSection>
     </div>
   );

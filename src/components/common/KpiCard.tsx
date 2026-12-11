@@ -21,39 +21,48 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   size = 'hero',
   icon,
 }) => {
-  const accentBorder =
+  const dotCls =
     accent === 'teal'
-      ? 'border-l-[3px] border-l-[#087F78]'
+      ? 'bg-[#0D9488]'
       : accent === 'orange'
-        ? 'border-l-[3px] border-l-amber-600'
+        ? 'bg-amber-500'
         : accent === 'red'
-          ? 'border-l-[3px] border-l-[#C23B3B]'
-          : '';
+          ? 'bg-red-500'
+          : 'bg-slate-400';
 
   return (
     <div
-      className={`ww-card ww-card-interactive border-[#E4E9ED] bg-white ${
-        size === 'compact' ? 'p-3.5' : 'p-4'
-      } ${accentBorder}`}
+      className={`ww-bento ww-card-interactive flex flex-col justify-between ${
+        size === 'compact' ? 'p-4' : 'p-5'
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="ww-label">
-          {label}
-        </span>
-        {icon && <span className="text-slate-400">{icon}</span>}
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${dotCls}`} aria-hidden="true" />
+          <span className="ww-label truncate">{label}</span>
+        </div>
+        {icon && (
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--ww-surface-elevated)] text-[#0D9488] dark:text-teal-400">
+            {icon}
+          </span>
+        )}
       </div>
-      <div className="mt-2 flex items-baseline justify-between gap-2">
+
+      <div className="mt-2.5 flex items-baseline justify-between gap-2">
         <span
           key={String(value)}
           className={`kpi-value-enter ww-kpi-value ${
-            size === 'compact' ? 'text-xl' : 'text-[22px] leading-tight'
+            size === 'compact' ? 'text-[22px] leading-tight' : 'text-2xl leading-tight'
           }`}
         >
           {value}
         </span>
         {status && <DataStatusBadge status={status} />}
       </div>
-      {subtext && <p className="mt-1.5 text-xs text-slate-600 leading-snug">{subtext}</p>}
+
+      {subtext && (
+        <p className="mt-2 text-xs text-[var(--ww-text-muted)] leading-snug">{subtext}</p>
+      )}
     </div>
   );
 };

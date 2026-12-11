@@ -1,29 +1,60 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HelpCircle } from 'lucide-react';
 
 interface TooltipProps {
   content: string;
   side?: 'right' | 'bottom' | 'top';
+  fullWidth?: boolean;
   children: React.ReactNode;
 }
 
 export const Tooltip: React.FC<TooltipProps> = ({
   content,
   side = 'bottom',
+  fullWidth = false,
   children,
 }) => {
   const [visible, setVisible] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+  const triggerRef = useRef<HTMLSpanElement | null>(null);
 
-  const posClass =
+  useEffect(() => {
+    if (!visible || !triggerRef.current) {
+      setCoords(null);
+      return;
+    }
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      if (side === 'right') {
+        setCoords({ top: rect.top + rect.height / 2, left: rect.right + 10 });
+      } else if (side === 'top') {
+        setCoords({ top: rect.top - 8, left: rect.left + rect.width / 2 });
+      } else {
+        setCoords({ top: rect.bottom + 8, left: rect.left + rect.width / 2 });
+      }
+    };
+    updatePosition();
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [visible, side]);
+
+  const transformClass =
     side === 'right'
-      ? 'left-full top-1/2 -translate-y-1/2 ml-2'
+      ? '-translate-y-1/2'
       : side === 'top'
-        ? 'bottom-full left-1/2 -translate-x-1/2 mb-1.5'
-        : 'top-full left-1/2 -translate-x-1/2 mt-1.5';
+        ? '-translate-x-1/2 -translate-y-full'
+        : '-translate-x-1/2';
 
   return (
     <span
-      className="relative inline-flex items-center"
+      ref={triggerRef}
+      className={`relative ${fullWidth ? 'flex w-full items-center justify-center' : 'inline-flex items-center'}`}
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
       onFocus={(e) => {
@@ -36,14 +67,19 @@ export const Tooltip: React.FC<TooltipProps> = ({
       onClick={() => setVisible(false)}
     >
       {children}
-      {visible && (
-        <span
-          role="tooltip"
-          className={`pointer-events-none absolute z-50 w-max max-w-xs rounded-md border border-slate-700 bg-[#17263D] px-2.5 py-1.5 text-[11px] font-medium text-white shadow-lg ${posClass}`}
-        >
-          {content}
-        </span>
-      )}
+      {visible &&
+        coords &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <span
+            role="tooltip"
+            style={{ top: coords.top, left: coords.left }}
+            className={`pointer-events-none fixed z-[90] w-max max-w-xs rounded-lg border border-slate-700/80 bg-[#101C2C] px-2.5 py-1.5 text-[11px] font-medium text-white shadow-lg ${transformClass}`}
+          >
+            {content}
+          </span>,
+          document.body
+        )}
     </span>
   );
 };

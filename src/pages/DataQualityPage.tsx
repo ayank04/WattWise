@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
-import { KpiCard } from '../components/common/KpiCard';
+import { MetricCard } from '../components/ui';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
 import { ChartCard } from '../components/charts/ChartCard';
 import { DataStatusBadge, HealthBadge } from '../components/common/StatusBadge';
@@ -37,13 +37,14 @@ export const DataQualityPage: React.FC = () => {
         min: 0,
         max: 100,
         axisLabel: { fontSize: 10, color: '#64748b' },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       yAxis: {
         type: 'category',
         data: sorted.map(
           (c) => `${c.buildingName.replace(' Block', '')} · ${c.circuitName}`
         ),
-        axisLabel: { fontSize: 10, color: '#334155' },
+        axisLabel: { fontSize: 10, color: '#64748b' },
       },
       series: [
         {
@@ -53,10 +54,10 @@ export const DataQualityPage: React.FC = () => {
           itemStyle: {
             color: (p) => {
               const item = sorted[p.dataIndex];
-              if (!item) return '#087F78';
-              return item.completenessPct < 98 ? '#d97706' : '#087F78';
+              if (!item) return '#0D9488';
+              return item.completenessPct < 98 ? '#d97706' : '#0D9488';
             },
-            borderRadius: [0, 4, 4, 0],
+            borderRadius: [0, 6, 6, 0],
           },
           data: sorted.map((c) => c.completenessPct),
         },
@@ -77,26 +78,26 @@ export const DataQualityPage: React.FC = () => {
 
       {/* Four Clean Status KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Reading Availability"
-          value={`${dataQuality.overallCompletenessPct}%`}
+          numericValue={dataQuality.overallCompletenessPct}
+          decimals={2}
+          suffix="%"
           subtext={`${dataQuality.totalValidReadings.toLocaleString()} / ${dataQuality.totalExpectedReadings.toLocaleString()} intervals`}
           status="DERIVED"
           accent="teal"
           icon={<ShieldCheck className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Active Connectivity Gaps"
-          value={dataQuality.missingIntervals + dataQuality.staleIntervals}
+          numericValue={dataQuality.missingIntervals + dataQuality.staleIntervals}
+          decimals={0}
           subtext={`${dataQuality.missingIntervals} missing · ${dataQuality.staleIntervals} stale (never zero)`}
           status="DERIVED"
           accent={dataQuality.missingIntervals + dataQuality.staleIntervals > 0 ? 'orange' : 'teal'}
           icon={<AlertTriangle className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Healthy Channels"
           value={`${healthyCircuits} / ${visibleCircuits.length}`}
           subtext="≥99% availability over window"
@@ -104,10 +105,10 @@ export const DataQualityPage: React.FC = () => {
           accent="teal"
           icon={<CheckCircle2 className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Valid Zero-Load Intervals"
-          value={dataQuality.zeroConsumptionIntervals}
+          numericValue={dataQuality.zeroConsumptionIntervals}
+          decimals={0}
           subtext="Legitimate 0.0 kW (separate from nulls)"
           status="SIMULATED"
           icon={<Lock className="h-4 w-4" />}

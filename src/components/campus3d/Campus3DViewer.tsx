@@ -502,17 +502,17 @@ export const Campus3DViewer: React.FC<Campus3DViewerProps> = ({
     >
       {/* 3D Canvas Viewport */}
       <div
-        className={`relative flex-1 overflow-hidden rounded-xl border border-[#E4E9ED] bg-[#e8eff7] dark:bg-[#0f172a] ${
+        className={`relative flex-1 overflow-hidden rounded-2xl border border-[var(--ww-border)] bg-[#e8eff7] dark:bg-[#080F1C] ${
           isFullscreen ? 'h-full' : heightClass
         }`}
       >
         {/* Clean Minimal Top HUD (3D mode only; 2D fallback renders its own header) */}
         {show3dHud && (
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-[#E4E9ED] dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 text-xs shadow-sm backdrop-blur">
-            <DataStatusBadge status="SIMULATED" labelSuffix="3D DIGITAL TWIN" />
-            <span className="hidden items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 sm:inline-flex">
-              <Compass className="h-3.5 w-3.5 text-[#087F78] dark:text-teal-400" /> North ↑
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2">
+          <div className="ww-glass pointer-events-auto flex shrink-0 items-center gap-2 rounded-2xl px-2.5 py-1 text-xs">
+            <DataStatusBadge status="SIMULATED" labelSuffix="3D" />
+            <span className="hidden items-center gap-1 text-[11px] font-medium text-[var(--ww-text-secondary)] xl:inline-flex">
+              <Compass className="h-3.5 w-3.5 text-[#0D9488] dark:text-teal-400" /> N ↑
             </span>
           </div>
 

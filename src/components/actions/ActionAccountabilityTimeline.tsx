@@ -229,58 +229,60 @@ export const ActionAccountabilityTimeline: React.FC<ActionAccountabilityTimeline
                 aria-hidden="true"
                 className={`absolute left-[11px] top-6 h-[calc(100%-6px)] w-px ${
                   m.state === 'done'
-                    ? 'bg-teal-300'
+                    ? 'bg-teal-400/70 dark:bg-teal-600/60'
                     : m.state === 'rejected'
-                      ? 'bg-red-200'
-                      : 'bg-slate-200'
+                      ? 'bg-red-300 dark:bg-red-700/60'
+                      : 'bg-[var(--ww-border)]'
                 }`}
               />
             )}
-            <div className="mt-0.5 shrink-0 bg-white">
+            <div className="mt-0.5 shrink-0 rounded-full bg-[var(--ww-surface)]">
               {m.state === 'done' ? (
-                <CheckCircle2 className="h-[22px] w-[22px] text-teal-600" />
+                <CheckCircle2 className="h-[22px] w-[22px] text-[#0D9488] dark:text-teal-400" />
               ) : m.state === 'rejected' ? (
-                <XCircle className="h-[22px] w-[22px] text-red-600" />
+                <XCircle className="h-[22px] w-[22px] text-red-600 dark:text-red-400" />
               ) : m.state === 'current' ? (
-                <Clock className="h-[22px] w-[22px] text-amber-600" />
+                <Clock className="h-[22px] w-[22px] text-amber-600 dark:text-amber-400" />
               ) : (
-                <Circle className="h-[22px] w-[22px] text-slate-300" />
+                <Circle className="h-[22px] w-[22px] text-slate-300 dark:text-slate-600" />
               )}
             </div>
 
             <div
-              className={`flex-1 rounded-lg border px-3 py-2 ${
+              className={`flex-1 rounded-xl border px-3.5 py-2.5 ${
                 m.state === 'done'
-                  ? 'border-slate-200 bg-slate-50/70'
+                  ? 'border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65'
                   : m.state === 'rejected'
-                    ? 'border-red-200 bg-red-50/60'
+                    ? 'border-red-300/60 bg-red-500/10'
                     : m.state === 'current'
-                      ? 'border-amber-200 bg-amber-50/70'
-                      : 'border-dashed border-slate-200 bg-white'
+                      ? 'border-amber-300/60 bg-amber-500/10'
+                      : 'border-dashed border-[var(--ww-border)] bg-[var(--ww-surface)]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] font-semibold text-slate-400">
+                  <span className="font-mono text-[10px] font-semibold text-[var(--ww-text-secondary)]">
                     0{m.step}
                   </span>
                   <span
                     className={`font-semibold ${
-                      m.state === 'pending' ? 'text-slate-400' : 'text-slate-900'
+                      m.state === 'pending'
+                        ? 'text-[var(--ww-text-secondary)]'
+                        : 'text-[var(--ww-text-primary)]'
                     }`}
                   >
                     {m.label}
                   </span>
                   {m.roleLabel && (
                     <span
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
                         m.state === 'done'
-                          ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                          ? 'border-teal-500/35 bg-teal-500/10 text-teal-800 dark:text-teal-200'
                           : m.state === 'rejected'
-                            ? 'bg-red-100 text-red-800 border border-red-200'
+                            ? 'border-red-500/35 bg-red-500/15 text-red-800 dark:text-red-300'
                             : m.state === 'current'
-                              ? 'bg-amber-100 text-amber-900 border border-amber-200'
-                              : 'bg-slate-100 text-slate-500 border border-slate-200'
+                              ? 'border-amber-500/35 bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                              : 'border-[var(--ww-border)] bg-[var(--ww-surface-elevated)] text-[var(--ww-text-secondary)]'
                       }`}
                     >
                       <ShieldCheck className="h-2.5 w-2.5" />
@@ -288,13 +290,15 @@ export const ActionAccountabilityTimeline: React.FC<ActionAccountabilityTimeline
                     </span>
                   )}
                 </div>
-                <span className="font-mono text-[10px] text-slate-500">
+                <span className="font-mono text-[10px] text-[var(--ww-text-secondary)]">
                   {formatTs(m.timestamp)}
                 </span>
               </div>
               <p
                 className={`mt-1 text-[11px] leading-relaxed ${
-                  m.state === 'pending' ? 'text-slate-400' : 'text-slate-600'
+                  m.state === 'pending'
+                    ? 'text-[var(--ww-text-secondary)]/75'
+                    : 'text-[var(--ww-text-secondary)]'
                 }`}
               >
                 {m.summary}

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
-import { KpiCard } from '../components/common/KpiCard';
+import { BentoCard, MetricCard, useToast } from '../components/ui';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { EmptyState } from '../components/common/EmptyState';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
@@ -82,6 +82,7 @@ export const AnomalyDetectionPage: React.FC = () => {
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { pushToast } = useToast();
   const deepLinkedId = searchParams.get('id');
 
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
@@ -376,6 +377,7 @@ export const AnomalyDetectionPage: React.FC = () => {
     if (!selectedAnomaly) return;
     if (linkedAction) {
       reviewAnomaly(selectedAnomaly, 'Reviewed', reason);
+      pushToast(`Recorded disposition review for ${selectedAnomaly.id}.`, 'info');
       return;
     }
     createAction({
@@ -386,6 +388,7 @@ export const AnomalyDetectionPage: React.FC = () => {
       owner: 'Operations Desk (Triage)',
       notes: reason,
     });
+    pushToast(`Created corrective action (${disp}) for ${selectedAnomaly.buildingName}.`, 'success');
   };
 
   const handleSubmitAssign = (e: React.FormEvent) => {
@@ -399,6 +402,7 @@ export const AnomalyDetectionPage: React.FC = () => {
       owner,
       notes: actionNotes,
     });
+    pushToast(`Assigned corrective action to ${owner}.`, 'success');
     setShowAssignForm(false);
     setActionNotes('');
   };
@@ -429,28 +433,28 @@ export const AnomalyDetectionPage: React.FC = () => {
 
       {/* A. Compact Summary (3 KPIs) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Critical Alerts"
-          value={summaryCounts.critical}
+          numericValue={summaryCounts.critical}
+          decimals={0}
           subtext="Highest potential waste / urgency"
           status="DERIVED"
           accent={summaryCounts.critical > 0 ? 'red' : 'teal'}
           icon={<AlertTriangle className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="High-Priority Alerts"
-          value={summaryCounts.high}
+          numericValue={summaryCounts.high}
+          decimals={0}
           subtext="Significant load deviation"
           status="DERIVED"
           accent={summaryCounts.high > 0 ? 'orange' : 'teal'}
           icon={<Sparkles className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
           label="Other Alerts"
-          value={summaryCounts.other}
+          numericValue={summaryCounts.other}
+          decimals={0}
           subtext={`${summaryCounts.openTotal} open across selection`}
           status="DERIVED"
           accent="teal"
@@ -459,17 +463,17 @@ export const AnomalyDetectionPage: React.FC = () => {
       </div>
 
       {/* Essential Filter Strip + Expandable Advanced Filters */}
-      <div className="ww-card p-3 space-y-3">
+      <BentoCard padding="sm" className="space-y-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <div className="relative min-w-[200px] flex-1">
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--ww-text-secondary)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search building, circuit, or alert…"
               aria-label="Search anomalies"
-              className="w-full rounded-md border border-[#E4E9ED] bg-white pl-8 pr-2.5 py-1.5 text-xs text-[#17263D]"
+              className="w-full rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--ww-text-primary)] focus:border-[#0D9488]"
             />
           </div>
 
@@ -477,7 +481,7 @@ export const AnomalyDetectionPage: React.FC = () => {
             value={globalBuildingId}
             onChange={(e) => setGlobalBuildingId(e.target.value)}
             aria-label="Filter anomalies by building"
-            className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D]"
+            className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)]"
           >
             <option value="ALL">Entire Campus (5 Blocks)</option>
             {buildings.map((b) => (
@@ -490,10 +494,10 @@ export const AnomalyDetectionPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAllAnomalies((v) => !v)}
-            className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
               showAllAnomalies
-                ? 'border-[#087F78] bg-[#087F78]/10 text-[#087F78]'
-                : 'border-[#E4E9ED] bg-[#F8FAFB] text-[#17263D] hover:bg-slate-100'
+                ? 'border-[#0D9488]/40 bg-[#0D9488]/10 text-[#0D9488] dark:text-teal-300'
+                : 'border-[var(--ww-border)] bg-[var(--ww-surface-elevated)] text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface)]'
             }`}
           >
             {showAllAnomalies
@@ -505,9 +509,9 @@ export const AnomalyDetectionPage: React.FC = () => {
             type="button"
             onClick={() => setShowAdvancedFilters((v) => !v)}
             aria-expanded={showAdvancedFilters}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E9ED] bg-[#F8FAFB] px-3 py-1.5 text-xs font-medium text-[#17263D] hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface)]"
           >
-            <Filter className="h-3.5 w-3.5 text-[#087F78]" />
+            <Filter className="h-3.5 w-3.5 text-[#0D9488]" />
             Advanced Filters
           </button>
 
@@ -515,7 +519,7 @@ export const AnomalyDetectionPage: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="text-xs font-medium text-[#087F78] hover:underline"
+              className="text-xs font-medium text-[#0D9488] hover:underline"
             >
               Reset
             </button>
@@ -523,7 +527,7 @@ export const AnomalyDetectionPage: React.FC = () => {
         </div>
 
         {showAdvancedFilters && (
-          <div className="space-y-3 border-t border-[#E4E9ED] dark:border-slate-800 pt-3">
+          <div className="space-y-3 border-t border-[var(--ww-border)] pt-3">
             <div className="flex flex-wrap gap-1.5">
               {ALL_CATEGORIES.map((cat) => {
                 const count = anomalies.filter((a) => a.category === cat).length;
@@ -534,8 +538,8 @@ export const AnomalyDetectionPage: React.FC = () => {
                     onClick={() => setCategoryFilter(active ? 'ALL' : cat)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       active
-                        ? 'border-[#087F78] bg-[#087F78] text-white'
-                        : 'border-[#E4E9ED] bg-white text-slate-700 hover:bg-slate-100'
+                        ? 'border-[#0D9488] bg-[#0D9488] text-white'
+                        : 'border-[var(--ww-border)] bg-[var(--ww-surface)] text-[var(--ww-text-secondary)] hover:bg-[var(--ww-surface-elevated)]'
                     }`}
                   >
                     <span>{cat}</span>
@@ -550,7 +554,7 @@ export const AnomalyDetectionPage: React.FC = () => {
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
                 aria-label="Filter anomalies by severity"
-                className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
+                className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 text-xs text-[var(--ww-text-primary)]"
               >
                 <option value="ALL">All Severities</option>
                 {(['Critical', 'High', 'Medium', 'Low'] as AnomalySeverity[]).map((s) => (
@@ -563,7 +567,7 @@ export const AnomalyDetectionPage: React.FC = () => {
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 aria-label="Filter anomalies by category"
-                className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
+                className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 text-xs text-[var(--ww-text-primary)]"
               >
                 <option value="ALL">All 6 Categories</option>
                 {ALL_CATEGORIES.map((c) => (
@@ -576,7 +580,7 @@ export const AnomalyDetectionPage: React.FC = () => {
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 aria-label="Filter anomalies by review status"
-                className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs text-[#17263D]"
+                className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 text-xs text-[var(--ww-text-primary)]"
               >
                 <option value="ALL">All Review Statuses</option>
                 {ALL_STATUSES.map((st) => (
@@ -589,7 +593,7 @@ export const AnomalyDetectionPage: React.FC = () => {
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
                 aria-label="Filter anomalies by date"
-                className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 font-mono text-xs text-[#17263D]"
+                className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--ww-text-primary)]"
               >
                 <option value="ALL">All Dates</option>
                 {uniqueDates.map((d) => (
@@ -601,7 +605,7 @@ export const AnomalyDetectionPage: React.FC = () => {
             </div>
           </div>
         )}
-      </div>
+      </BentoCard>
 
       {/* Main Master-Detail Investigation Console */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -651,28 +655,28 @@ export const AnomalyDetectionPage: React.FC = () => {
                       setSelectedAnomalyId(a.id);
                       setShowAssignForm(false);
                     }}
-                    className={`ww-card w-full p-3.5 text-left transition-all ${
+                    className={`ww-bento ww-card-interactive w-full p-3.5 text-left ${
                       isSelected
-                        ? 'border-[#087F78] bg-[#087F78]/[0.05] ring-2 ring-[#087F78]/20'
-                        : 'hover:border-slate-300'
+                        ? 'border-[#0D9488] bg-[#0D9488]/[0.06] ring-2 ring-[#0D9488]/20'
+                        : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                      <span className="truncate text-[11px] font-medium text-[var(--ww-text-secondary)]">
                         {a.buildingName} · {a.circuitName}
                       </span>
                       <SeverityBadge severity={a.severity} />
                     </div>
-                    <div className="mt-1.5 text-xs font-semibold text-[#17263D] dark:text-slate-100 leading-snug">
+                    <div className="mt-1.5 text-xs font-semibold leading-snug text-[var(--ww-text-primary)]">
                       {a.title}
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-mono font-semibold text-amber-700 dark:text-amber-400">
+                      <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">
                         {a.category === 'Data-health anomalies'
                           ? `MISSING (${a.durationMinutes}m)`
                           : `${a.observedDemandKw} kW vs ${a.expectedBaselineKw} kW`}
                       </span>
-                      <span className="text-slate-500">{a.reviewStatus}</span>
+                      <span className="text-[var(--ww-text-secondary)]">{a.reviewStatus}</span>
                     </div>
                   </button>
                 );
@@ -686,26 +690,26 @@ export const AnomalyDetectionPage: React.FC = () => {
           {selectedAnomaly && investigationBrief ? (
             <>
               {/* C. Primary Judge-Friendly Investigation Brief */}
-              <div className="ww-card p-5 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E9ED] dark:border-slate-800 pb-4">
+              <BentoCard className="space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ww-border)] pb-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-[#087F78] dark:text-teal-400">
+                      <span className="text-xs font-semibold text-[#0D9488] dark:text-teal-400">
                         {selectedAnomaly.buildingName} · {selectedAnomaly.circuitName}
                       </span>
                       <SeverityBadge severity={selectedAnomaly.severity} />
                       {hasApprovedOverride && (
-                        <span className="rounded border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-900">
+                        <span className="rounded-md border border-sky-400/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-800 dark:text-sky-300">
                           Approved Override Present
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-1.5 text-lg font-semibold text-[#17263D] dark:text-slate-100">
+                    <h2 className="mt-1.5 text-lg font-semibold text-[var(--ww-text-primary)]">
                       {selectedAnomaly.title}
                     </h2>
-                    <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      Category: <strong className="text-slate-700 dark:text-slate-200">{selectedAnomaly.category}</strong> · Status:{' '}
-                      <strong className="text-slate-700 dark:text-slate-200">{selectedAnomaly.reviewStatus}</strong> · Window:{' '}
+                    <div className="mt-1 text-xs text-[var(--ww-text-secondary)]">
+                      Category: <strong className="text-[var(--ww-text-primary)]">{selectedAnomaly.category}</strong> · Status:{' '}
+                      <strong className="text-[var(--ww-text-primary)]">{selectedAnomaly.reviewStatus}</strong> · Window:{' '}
                       <span className="font-mono">
                         {anomalyDate} {selectedAnomaly.timeWindowStart.slice(11, 16)}–{selectedAnomaly.timeWindowEnd.slice(11, 16)} IST
                       </span>
@@ -714,26 +718,26 @@ export const AnomalyDetectionPage: React.FC = () => {
                 </div>
 
                 {/* Observed vs Expected Comparison Strip */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
-                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3.5">
+                <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                  <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-3.5">
                     <div className="ww-label text-[10px]">Observed Load</div>
-                    <div className="mt-1 font-mono text-lg font-bold text-[#17263D] dark:text-slate-100">
+                    <div className="mt-1 font-mono text-lg font-bold text-[var(--ww-text-primary)]">
                       {isDataHealth ? (
-                        <span className="text-red-600">MISSING (null ≠ 0)</span>
+                        <span className="text-red-600 dark:text-red-400">MISSING (null ≠ 0)</span>
                       ) : (
                         `${selectedAnomaly.observedDemandKw} kW`
                       )}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3.5">
+                  <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-3.5">
                     <div className="ww-label text-[10px]">Expected Energy Use</div>
-                    <div className="mt-1 font-mono text-lg font-bold text-slate-700 dark:text-slate-200">
+                    <div className="mt-1 font-mono text-lg font-bold text-[var(--ww-text-primary)]">
                       {selectedAnomaly.expectedBaselineKw} kW
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 p-3.5">
+                  <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-3.5">
                     <div className="ww-label text-[10px]">Estimated Impact</div>
-                    <div className="mt-1 font-mono text-lg font-bold text-amber-700 dark:text-amber-400">
+                    <div className="mt-1 font-mono text-lg font-bold text-amber-600 dark:text-amber-400">
                       {isDataHealth
                         ? `${selectedAnomaly.durationMinutes} min gap`
                         : `+${selectedAnomaly.estimatedExcessKwh} kWh`}
@@ -743,30 +747,30 @@ export const AnomalyDetectionPage: React.FC = () => {
 
                 {/* Three Key Questions + D. Operational Context */}
                 <div className="space-y-3 text-xs">
-                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-3.5">
-                    <div className="font-semibold text-[#17263D] dark:text-slate-100">
+                  <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/55 p-3.5">
+                    <div className="font-semibold text-[var(--ww-text-primary)]">
                       1. What happened?
                     </div>
-                    <p className="mt-1 leading-relaxed text-slate-700 dark:text-slate-300">
+                    <p className="mt-1 leading-relaxed text-[var(--ww-text-secondary)]">
                       {investigationBrief.whatHappened}
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-3.5 space-y-2">
-                    <div className="font-semibold text-[#17263D] dark:text-slate-100">
+                  <div className="space-y-2 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/55 p-3.5">
+                    <div className="font-semibold text-[var(--ww-text-primary)]">
                       2. Why was it detected?
                     </div>
-                    <p className="leading-relaxed text-slate-700 dark:text-slate-300">
+                    <p className="leading-relaxed text-[var(--ww-text-secondary)]">
                       {investigationBrief.whyFlagged}
                     </p>
                     {/* D. Compact Operational Context Summary */}
-                    <div className="flex flex-wrap items-center gap-3 border-t border-[#E4E9ED] dark:border-slate-700 pt-2 text-[11px] text-slate-600 dark:text-slate-300">
+                    <div className="flex flex-wrap items-center gap-3 border-t border-[var(--ww-border)] pt-2 text-[11px] text-[var(--ww-text-secondary)]">
                       <span className="inline-flex items-center gap-1">
-                        <CalendarClock className="h-3.5 w-3.5 text-[#087F78]" />
+                        <CalendarClock className="h-3.5 w-3.5 text-[#0D9488]" />
                         <strong>Schedule:</strong> {selectedAnomaly.timetableState}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5 text-slate-500" />
+                        <Users className="h-3.5 w-3.5 text-[var(--ww-text-secondary)]" />
                         <strong>Occupancy:</strong>{' '}
                         <span className="font-mono">{selectedAnomaly.occupancyState}</span>
                       </span>
@@ -778,35 +782,36 @@ export const AnomalyDetectionPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-teal-200/80 dark:border-teal-900 bg-teal-50/50 dark:bg-teal-950/30 p-3.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-teal-950 dark:text-teal-200">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#087F78]" /> 3. What should happen next?
+                  <div className="rounded-xl border border-teal-500/35 bg-teal-500/10 p-3.5">
+                    <div className="flex items-center gap-1.5 font-semibold text-teal-900 dark:text-teal-200">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488]" /> 3. What should happen next?
                     </div>
-                    <p className="mt-1 leading-relaxed text-teal-900 dark:text-teal-300">
+                    <p className="mt-1 leading-relaxed text-teal-800 dark:text-teal-300">
                       {investigationBrief.operatorChecks[0] ?? 'Inspect physical load state and initiate review.'}
                     </p>
                   </div>
                 </div>
 
                 {/* Human Triage & Action Controls */}
-                <div className="border-t border-[#E4E9ED] dark:border-slate-800 pt-4">
+                <div className="border-t border-[var(--ww-border)] pt-4">
                   {!permissions.canReviewAnomalies && (
-                    <div className="mb-2.5 rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
+                    <div className="mb-2.5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-800 dark:text-amber-200">
                       Role <strong>Viewer</strong> is read-only. Switch role in header to triage or assign.
                     </div>
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex flex-wrap gap-1.5">
                       <button
-                        onClick={() =>
+                        onClick={() => {
                           reviewAnomaly(
                             selectedAnomaly,
                             'Under Review',
                             'Accepted for investigation'
-                          )
-                        }
+                          );
+                          pushToast(`Marked ${selectedAnomaly.id} as Under Review.`, 'info');
+                        }}
                         disabled={!permissions.canReviewAnomalies}
-                        className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 font-medium text-[#17263D] hover:bg-slate-50 disabled:opacity-40"
+                        className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 font-medium text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)] disabled:opacity-40"
                       >
                         Accept for Investigation
                       </button>
@@ -819,16 +824,17 @@ export const AnomalyDetectionPage: React.FC = () => {
                           )
                         }
                         disabled={!permissions.canCreateActions}
-                        className="rounded-md border border-teal-300 bg-teal-50 px-2.5 py-1.5 font-medium text-teal-900 hover:bg-teal-100 disabled:opacity-40"
+                        className="rounded-xl border border-teal-500/35 bg-teal-500/10 px-3 py-1.5 font-medium text-teal-800 hover:bg-teal-500/15 disabled:opacity-40 dark:text-teal-200"
                       >
                         Mark as Legitimate
                       </button>
                       <button
-                        onClick={() =>
-                          reviewAnomaly(selectedAnomaly, 'Dismissed', 'Dismissed during triage')
-                        }
+                        onClick={() => {
+                          reviewAnomaly(selectedAnomaly, 'Dismissed', 'Dismissed during triage');
+                          pushToast(`Dismissed anomaly ${selectedAnomaly.id}.`, 'info');
+                        }}
                         disabled={!permissions.canReviewAnomalies}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 font-medium text-[var(--ww-text-secondary)] hover:bg-[var(--ww-surface-elevated)] disabled:opacity-40"
                       >
                         <XCircle className="h-3 w-3" /> Dismiss
                       </button>
@@ -841,7 +847,7 @@ export const AnomalyDetectionPage: React.FC = () => {
                           )
                         }
                         disabled={!permissions.canCreateActions}
-                        className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-medium text-amber-800 hover:bg-amber-500/15 disabled:opacity-40 dark:text-amber-200"
                       >
                         <HelpCircle className="h-3 w-3" /> Request Info
                       </button>
@@ -849,7 +855,7 @@ export const AnomalyDetectionPage: React.FC = () => {
                         <button
                           onClick={() => setShowAssignForm((v) => !v)}
                           disabled={!permissions.canCreateActions}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#17263D] px-2.5 py-1.5 font-medium text-white hover:bg-[#213554] disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#101C2C] px-3 py-1.5 font-medium text-white hover:bg-[#17283C] disabled:opacity-40 dark:bg-slate-700"
                         >
                           <UserCheck className="h-3 w-3 text-teal-300" /> Assign Operator
                         </button>
@@ -858,7 +864,7 @@ export const AnomalyDetectionPage: React.FC = () => {
 
                     <button
                       onClick={() => navigate('/actions')}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#087F78] px-3.5 py-1.5 font-semibold text-white hover:bg-[#066963]"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-3.5 py-1.5 font-semibold text-white hover:bg-[#0F766E]"
                     >
                       <ClipboardList className="h-3.5 w-3.5" /> Open Action Workspace
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -940,7 +946,7 @@ export const AnomalyDetectionPage: React.FC = () => {
                     </form>
                   )}
                 </div>
-              </div>
+              </BentoCard>
 
               {/* Collapsed Technical Section 1: Telemetry Timeline */}
               <DisclosureSection

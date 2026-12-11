@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
+import { BentoCard, SkeletonLoader } from '../components/ui';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
 import { DataStatusBadge, HealthBadge } from '../components/common/StatusBadge';
@@ -89,7 +90,7 @@ export const CampusExplorerPage: React.FC = () => {
         type: 'value',
         name: 'kW',
         axisLabel: { fontSize: 10, color: '#64748b' },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       series: [
         {
@@ -97,8 +98,20 @@ export const CampusExplorerPage: React.FC = () => {
           type: 'line',
           smooth: true,
           showSymbol: false,
-          lineStyle: { width: 2, color: '#087F78' },
-          areaStyle: { color: 'rgba(8, 127, 120, 0.08)' },
+          lineStyle: { width: 2.2, color: '#0D9488' },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(13, 148, 136, 0.2)' },
+                { offset: 1, color: 'rgba(13, 148, 136, 0.01)' },
+              ],
+            },
+          },
           data: sampled.map((p) => p.observedKw),
         },
         {
@@ -124,25 +137,19 @@ export const CampusExplorerPage: React.FC = () => {
       />
 
       {/* Interactive 3D Campus Digital Twin */}
-      <div className="ww-card border-[#E4E9ED] bg-white p-4 sm:p-5">
+      <BentoCard padding="md">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="ww-section-heading">
               {campus.name} — Interactive 3D Digital Twin
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--ww-text-secondary)]">
               Hover buildings, feeders, meters, or the Powerhouse for quick telemetry. Click any block to inspect its full hierarchy below.
             </p>
           </div>
           <DataStatusBadge status="SIMULATED" labelSuffix="3D DIGITAL TWIN" />
         </div>
-        <Suspense
-          fallback={
-            <div className="flex h-[620px] items-center justify-center rounded-lg border border-[#E4E9ED] bg-[#F5F7F8] text-xs font-medium text-slate-600">
-              Loading 3D Campus Digital Twin…
-            </div>
-          }
-        >
+        <Suspense fallback={<SkeletonLoader variant="chart" className="h-[600px]" />}>
           <Campus3DViewer
             heightClass="h-[600px] xl:h-[660px]"
             selectedBuildingId={selectedBuildingId}
@@ -151,7 +158,7 @@ export const CampusExplorerPage: React.FC = () => {
             }}
           />
         </Suspense>
-      </div>
+      </BentoCard>
 
       {/* Interactive 5 Building Cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
@@ -170,48 +177,48 @@ export const CampusExplorerPage: React.FC = () => {
             <button
               key={b.id}
               onClick={() => setSelectedBuildingId(b.id)}
-              className={`ww-card ww-card-interactive p-4 text-left ${
+              className={`ww-bento ww-card-interactive p-4 text-left ${
                 isSelected
-                  ? 'border-[#087F78] bg-white ring-2 ring-[#087F78]/25'
-                  : 'border-[#E4E9ED] bg-white hover:border-slate-300'
+                  ? 'border-[#0D9488] bg-[#0D9488]/[0.05] ring-2 ring-[#0D9488]/25'
+                  : ''
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Building2
-                    className={`h-4 w-4 ${isSelected ? 'text-[#087F78]' : 'text-slate-500'}`}
+                    className={`h-4 w-4 ${isSelected ? 'text-[#0D9488]' : 'text-[var(--ww-text-secondary)]'}`}
                   />
-                  <span className="text-sm font-semibold text-[#17263D]">{b.name}</span>
+                  <span className="text-sm font-semibold text-[var(--ww-text-primary)]">{b.name}</span>
                 </div>
                 <HealthBadge status={gw?.heartbeatStatus ?? 'Online'} />
               </div>
 
-              <div className="mt-1.5 font-mono text-[11px] text-slate-500">
+              <div className="mt-1.5 font-mono text-[11px] text-[var(--ww-text-secondary)]">
                 Main: {b.mainMeterId}
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#E4E9ED] pt-2.5 text-xs">
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--ww-border)] pt-2.5 text-xs">
                 <div>
                   <div className="ww-label text-[10px]">7d Total</div>
-                  <div className="font-mono font-semibold text-[#17263D] tabular-nums">
+                  <div className="font-mono font-semibold tabular-nums text-[var(--ww-text-primary)]">
                     {stat?.totalKwh.toLocaleString()} kWh
                   </div>
                 </div>
                 <div>
                   <div className="ww-label text-[10px]">Current</div>
-                  <div className="font-mono font-semibold text-[#087F78] tabular-nums">
+                  <div className="font-mono font-semibold tabular-nums text-[#0D9488] dark:text-teal-400">
                     {stat?.currentKw} kW
                   </div>
                 </div>
                 <div>
                   <div className="ww-label text-[10px]">Circuits</div>
-                  <div className="font-mono text-slate-700">{stat?.circuitCount} mapped</div>
+                  <div className="font-mono text-[var(--ww-text-secondary)]">{stat?.circuitCount} mapped</div>
                 </div>
                 <div>
                   <div className="ww-label text-[10px]">Open Alerts</div>
                   <div
                     className={`font-mono font-semibold ${
-                      bAnomalies > 0 ? 'text-amber-700' : 'text-slate-700'
+                      bAnomalies > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-[var(--ww-text-secondary)]'
                     }`}
                   >
                     {bAnomalies}
@@ -219,9 +226,9 @@ export const CampusExplorerPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-2 flex items-center justify-between border-t border-[#E4E9ED] pt-2 text-xs">
-                <span className="text-slate-500">Est. Cost</span>
-                <span className="font-mono font-semibold text-[#17263D] tabular-nums">
+              <div className="mt-2 flex items-center justify-between border-t border-[var(--ww-border)] pt-2 text-xs">
+                <span className="text-[var(--ww-text-secondary)]">Est. Cost</span>
+                <span className="font-mono font-semibold tabular-nums text-[var(--ww-text-primary)]">
                   {formatInr(estCost)}
                 </span>
               </div>
@@ -231,18 +238,18 @@ export const CampusExplorerPage: React.FC = () => {
       </div>
 
       {/* Selected Building Detail View */}
-      <div className="ww-card border-[#E4E9ED] bg-white p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E4E9ED] pb-4">
+      <BentoCard padding="lg">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--ww-border)] pb-4">
           <div>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ww-text-secondary)]">
               <span>{campus.name}</span>
               <ChevronRight className="h-3.5 w-3.5" />
-              <span className="font-semibold text-[#087F78]">{activeBuilding.name}</span>
+              <span className="font-semibold text-[#0D9488] dark:text-teal-400">{activeBuilding.name}</span>
             </div>
-            <h2 className="mt-1 text-lg font-semibold text-[#17263D]">
+            <h2 className="mt-1 text-lg font-semibold text-[var(--ww-text-primary)]">
               {activeBuilding.name} — Telemetry, Trend &amp; Circuit Hierarchy
             </h2>
-            <p className="mt-0.5 text-xs text-slate-600">{activeBuilding.description}</p>
+            <p className="mt-0.5 text-xs text-[var(--ww-text-secondary)]">{activeBuilding.description}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -250,16 +257,16 @@ export const CampusExplorerPage: React.FC = () => {
                 setGlobalBuildingId(activeBuilding.id);
                 navigate('/monitoring');
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D] hover:bg-[#F5F7F8]"
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]"
             >
-              <Activity className="h-3.5 w-3.5 text-[#087F78]" /> Energy Monitoring
+              <Activity className="h-3.5 w-3.5 text-[#0D9488]" /> Energy Monitoring
             </button>
             <button
               onClick={() => {
                 setGlobalBuildingId(activeBuilding.id);
                 navigate('/anomalies');
               }}
-              className="inline-flex items-center gap-1 rounded-md bg-[#17263D] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#213554]"
+              className="inline-flex items-center gap-1 rounded-xl bg-[#101C2C] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#17283C] dark:bg-[#0D9488] dark:hover:bg-[#0F766E]"
             >
               <AlertTriangle className="h-3.5 w-3.5 text-amber-400" /> View Alerts ({buildingAnomalies.length})
               <ArrowRight className="h-3 w-3" />
@@ -271,37 +278,37 @@ export const CampusExplorerPage: React.FC = () => {
         <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-4">
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/60 p-3">
-                <div className="text-slate-500 dark:text-slate-400">7d Consumption</div>
-                <div className="mt-1 font-mono text-base font-bold text-[#17263D] dark:text-slate-100">
+              <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-3">
+                <div className="text-[var(--ww-text-secondary)]">7d Consumption</div>
+                <div className="mt-1 font-mono text-base font-bold text-[var(--ww-text-primary)]">
                   {activeBuildingStat?.totalKwh.toLocaleString()} kWh
                 </div>
               </div>
-              <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/60 p-3">
-                <div className="text-slate-500 dark:text-slate-400">Current / Peak</div>
-                <div className="mt-1 font-mono text-base font-bold text-[#087F78] dark:text-teal-400">
+              <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-3">
+                <div className="text-[var(--ww-text-secondary)]">Current / Peak</div>
+                <div className="mt-1 font-mono text-base font-bold text-[#0D9488] dark:text-teal-400">
                   {activeBuildingStat?.currentKw} / {activeBuildingStat?.peakKw} kW
                 </div>
               </div>
             </div>
 
-            <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/60 p-3 text-xs">
+            <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ww-text-primary)]">
                   <Radio className="h-3.5 w-3.5" /> {buildingGateway?.deviceIdentity}
                 </span>
                 <HealthBadge status={buildingGateway?.heartbeatStatus ?? 'Online'} />
               </div>
-              <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="mt-1.5 text-[11px] text-[var(--ww-text-secondary)]">
                 Operating Hours: <strong className="font-mono">{activeBuilding.operatingHours}</strong> ·{' '}
                 {buildingCircuits.length} connected areas · {buildingMeters.length} meters
               </div>
             </div>
           </div>
 
-          <div className="rounded-md border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/60 p-4 lg:col-span-8">
+          <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 p-4 lg:col-span-8">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ww-text-secondary)]">
                 7-Day Building Energy Trend (Observed vs Expected Energy Use)
               </h3>
               <DataStatusBadge status="SIMULATED" />
@@ -309,7 +316,7 @@ export const CampusExplorerPage: React.FC = () => {
             <EChartsWrapper option={buildingTrendOption} height={220} />
           </div>
         </div>
-      </div>
+      </BentoCard>
 
       {/* Technical Meter & Floor -> Area -> Circuit -> Channel Hierarchy (Progressive Disclosure) */}
       <DisclosureSection

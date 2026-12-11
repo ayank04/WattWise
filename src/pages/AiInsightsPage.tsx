@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
+import { BentoCard, SectionHeader } from '../components/ui';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
 import { DataStatusBadge, SeverityBadge } from '../components/common/StatusBadge';
@@ -156,7 +157,7 @@ export const AiInsightsPage: React.FC = () => {
             value={globalBuildingId}
             onChange={(e) => setGlobalBuildingId(e.target.value)}
             aria-label="Filter insights by building"
-            className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D]"
+            className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)]"
           >
             <option value="ALL">Entire Campus (5 Blocks)</option>
             {buildings.map((b) => (
@@ -170,38 +171,33 @@ export const AiInsightsPage: React.FC = () => {
 
       {/* Top 3 Priority AI Findings */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="ww-section-heading">Three Most Important Findings</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Ranked by severity and estimated energy impact; generated exclusively from observed telemetry fields.
-            </p>
-          </div>
-          <span className="text-xs font-medium text-slate-500">
-            Showing top {topThreeFindings.length} of {scopedAnomalies.length} alerts
-          </span>
-        </div>
+        <SectionHeader
+          title="Three Most Important Findings"
+          subtitle="Ranked by severity and estimated energy impact; generated exclusively from observed telemetry fields."
+          actions={
+            <span className="text-xs font-medium text-[var(--ww-text-secondary)]">
+              Showing top {topThreeFindings.length} of {scopedAnomalies.length} alerts
+            </span>
+          }
+        />
 
         <div className="grid grid-cols-1 gap-4">
           {topThreeFindings.map(({ anomaly, brief: fBrief, estCostInr }, idx) => (
-            <article
-              key={anomaly.id}
-              className="ww-card p-5 transition-colors"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4E9ED] dark:border-slate-800 pb-3">
+            <BentoCard key={anomaly.id} interactive>
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ww-border)] pb-3.5">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#17263D] dark:bg-teal-700 font-mono text-[10px] font-bold text-white">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-[#0F766E] font-mono text-[11px] font-bold text-white shadow-2xs">
                       {idx + 1}
                     </span>
-                    <span className="text-sm font-semibold text-[#17263D] dark:text-slate-100">
+                    <span className="text-sm font-semibold text-[var(--ww-text-primary)]">
                       {anomaly.buildingName} · {anomaly.circuitName}
                     </span>
                     <SeverityBadge severity={anomaly.severity} />
                   </div>
-                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                    <strong>Why it matters:</strong> {anomaly.title} — est.{' '}
-                    <span className="font-mono font-semibold text-amber-700 dark:text-amber-400">
+                  <p className="mt-1.5 text-xs text-[var(--ww-text-secondary)]">
+                    <strong className="text-[var(--ww-text-primary)]">Why it matters:</strong> {anomaly.title} — est.{' '}
+                    <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">
                       {anomaly.estimatedExcessKwh} kWh
                     </span>{' '}
                     ({formatInr(estCostInr)} illustrative) above expected energy use.
@@ -210,50 +206,50 @@ export const AiInsightsPage: React.FC = () => {
 
                 <Link
                   to={`/anomalies?id=${anomaly.id}`}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E4E9ED] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-[#087F78] dark:text-teal-400 hover:bg-[#F5F7F8] dark:hover:bg-slate-700"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)] px-3 py-1.5 text-xs font-semibold text-[#0D9488] hover:bg-[var(--ww-surface)] dark:text-teal-300"
                 >
                   Open Investigation <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 
-              <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
-                <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-3">
-                  <div className="flex items-center gap-1.5 font-semibold text-[#17263D] dark:text-slate-100">
-                    <Info className="h-3.5 w-3.5 text-[#087F78]" /> Supporting Evidence
+              <div className="mt-3.5 grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
+                <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/60 p-3.5">
+                  <div className="flex items-center gap-1.5 font-semibold text-[var(--ww-text-primary)]">
+                    <Info className="h-3.5 w-3.5 text-[#0D9488]" /> Supporting Evidence
                   </div>
-                  <p className="mt-1 leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p className="mt-1 leading-relaxed text-[var(--ww-text-secondary)]">
                     {fBrief.supportingEvidence.slice(0, 2).join(' ')}
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 p-3">
-                  <div className="flex items-center gap-1.5 font-semibold text-[#17263D] dark:text-slate-100">
-                    <Sparkles className="h-3.5 w-3.5 text-[#087F78]" /> System Interpretation
+                <div className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/60 p-3.5">
+                  <div className="flex items-center gap-1.5 font-semibold text-[var(--ww-text-primary)]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#0D9488]" /> System Interpretation
                   </div>
-                  <p className="mt-1 leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p className="mt-1 leading-relaxed text-[var(--ww-text-secondary)]">
                     {fBrief.whyFlagged}
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-teal-200/80 dark:border-teal-900 bg-teal-50/50 dark:bg-teal-950/30 p-3">
-                  <div className="flex items-center gap-1.5 font-semibold text-teal-950 dark:text-teal-200">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#087F78]" /> Suggested Next Investigation
+                <div className="rounded-xl border border-teal-500/30 bg-teal-500/10 p-3.5">
+                  <div className="flex items-center gap-1.5 font-semibold text-teal-900 dark:text-teal-200">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488]" /> Suggested Next Investigation
                   </div>
-                  <p className="mt-1 leading-relaxed text-teal-900 dark:text-teal-300">
+                  <p className="mt-1 leading-relaxed text-teal-800 dark:text-teal-300">
                     {fBrief.operatorChecks[0] ?? 'Inspect physical load state during logged window.'}
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-amber-200/80 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/30 p-3">
-                  <div className="flex items-center gap-1.5 font-semibold text-amber-950 dark:text-amber-200">
-                    <HelpCircle className="h-3.5 w-3.5 text-amber-600" /> Unknown Information
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+                  <div className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-200">
+                    <HelpCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" /> Unknown Information
                   </div>
-                  <p className="mt-1 leading-relaxed text-amber-900 dark:text-amber-300">
+                  <p className="mt-1 leading-relaxed text-amber-800 dark:text-amber-300">
                     {fBrief.stillUnknown[0] ?? 'Physical root cause requires on-site field inspection.'}
                   </p>
                 </div>
               </div>
-            </article>
+            </BentoCard>
           ))}
         </div>
       </section>

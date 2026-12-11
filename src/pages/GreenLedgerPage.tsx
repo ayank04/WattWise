@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
-import { KpiCard } from '../components/common/KpiCard';
+import { BentoCard, MetricCard, useToast } from '../components/ui';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { EmptyState } from '../components/common/EmptyState';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
@@ -96,6 +96,7 @@ function entryPrimaryKwh(entry: LedgerEntry): number {
 }
 
 export const GreenLedgerPage: React.FC = () => {
+  const { pushToast } = useToast();
   const {
     ledger,
     passports,
@@ -275,7 +276,7 @@ export const GreenLedgerPage: React.FC = () => {
         name: 'kWh',
         min: 0,
         axisLabel: { fontSize: 10, color: '#64748b' },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       series: [
         {
@@ -284,8 +285,8 @@ export const GreenLedgerPage: React.FC = () => {
           barMaxWidth: 34,
           itemStyle: {
             color: (p) =>
-              ['#64748b', '#d97706', '#0284c7', '#047857', '#ea580c'][p.dataIndex] ?? '#047857',
-            borderRadius: [4, 4, 0, 0],
+              ['#64748b', '#d97706', '#0284c7', '#10B981', '#ea580c'][p.dataIndex] ?? '#10B981',
+            borderRadius: [6, 6, 0, 0],
           },
           data: [pot, est, meas, ver, inc],
         },
@@ -310,19 +311,19 @@ export const GreenLedgerPage: React.FC = () => {
         name: 'kg CO2',
         min: 0,
         axisLabel: { fontSize: 10, color: '#64748b' },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       yAxis: {
         type: 'category',
         data: rows.map((r) => r.name),
-        axisLabel: { fontSize: 10, color: '#334155' },
+        axisLabel: { fontSize: 10, color: '#64748b' },
       },
       series: [
         {
           name: 'Est. CO2 Impact (kg)',
           type: 'bar',
           barMaxWidth: 18,
-          itemStyle: { color: '#059669', borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: '#10B981', borderRadius: [0, 6, 6, 0] },
           data: rows.map((r) => r.co2),
         },
       ],
@@ -363,6 +364,7 @@ export const GreenLedgerPage: React.FC = () => {
         l.dataStatus,
       ])
     );
+    pushToast(`Exported ${filtered.length} simulated ledger rows to CSV.`, 'success');
   };
 
   return (
@@ -384,7 +386,7 @@ export const GreenLedgerPage: React.FC = () => {
               value={globalBuildingId}
               onChange={(e) => setGlobalBuildingId(e.target.value)}
               aria-label="Filter Green Ledger by building"
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D]"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)]"
             >
               <option value="ALL">Entire Campus (5 Blocks)</option>
               {buildings.map((b) => (
@@ -396,7 +398,7 @@ export const GreenLedgerPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/mv-engine')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#087F78] bg-teal-50 px-3 py-1.5 text-xs font-medium text-[#087F78] hover:bg-teal-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0D9488]/40 bg-[#0D9488]/10 px-3 py-1.5 text-xs font-semibold text-[#0D9488] hover:bg-[#0D9488]/15 dark:text-teal-300"
             >
               <FlaskConical className="h-3.5 w-3.5" /> Savings Verification
             </button>
@@ -424,55 +426,56 @@ export const GreenLedgerPage: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredPassports.map((p) => (
-              <div
+              <BentoCard
                 key={p.id}
-                className="ww-card ww-card-interactive flex flex-col justify-between p-5"
+                interactive
+                className="flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="font-mono text-xs font-bold text-[#17263D] dark:text-slate-100">
+                      <span className="font-mono text-xs font-bold text-[var(--ww-text-primary)]">
                         {p.id}
                       </span>
-                      <h3 className="mt-1 text-sm font-semibold text-[#17263D] dark:text-slate-100">
+                      <h3 className="mt-1 text-sm font-semibold text-[var(--ww-text-primary)]">
                         {p.building}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{p.circuit}</p>
+                      <p className="text-xs text-[var(--ww-text-secondary)]">{p.circuit}</p>
                     </div>
-                    <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                    <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                       {p.resultStatus}
                     </span>
                   </div>
 
-                  <div className="mt-4 flex items-baseline justify-between rounded-lg border border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 px-3.5 py-2.5">
+                  <div className="mt-4 flex items-baseline justify-between rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 px-3.5 py-2.5">
                     <div>
                       <div className="ww-label text-[10px]">Energy Difference</div>
-                      <div className="font-mono text-lg font-bold text-[#087F78] dark:text-teal-400">
+                      <div className="font-mono text-lg font-bold text-[#0D9488] dark:text-teal-400">
                         {p.deviationKwh} kWh
                       </div>
                     </div>
                     <div className="text-right text-xs">
                       <div className="ww-label text-[10px]">Date</div>
-                      <div className="font-mono text-slate-600 dark:text-slate-300">
+                      <div className="font-mono text-[var(--ww-text-secondary)]">
                         {p.reportingPeriod}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#E4E9ED] dark:border-slate-800 pt-3">
-                  <span className="text-[11px] font-mono text-slate-500">
+                <div className="mt-4 flex items-center justify-between border-t border-[var(--ww-border)] pt-3">
+                  <span className="font-mono text-[11px] text-[var(--ww-text-secondary)]">
                     {formatInr(p.costImpactInr)} · {p.co2ImpactKg} kg CO2
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedPassportId(p.id)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#17263D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#213554]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#101C2C] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#17283C] dark:bg-[#0D9488] dark:hover:bg-[#0F766E]"
                   >
                     <BookOpenCheck className="h-3.5 w-3.5 text-emerald-300" /> View Details
                   </button>
                 </div>
-              </div>
+              </BentoCard>
             ))}
           </div>
         )
@@ -480,17 +483,17 @@ export const GreenLedgerPage: React.FC = () => {
         <>
           {/* A. Three Primary Summary Metrics (Strictly Verified vs Potential separated) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Energy Savings (Verified Demo)"
-              value={`${verifiedTier.energyKwh} kWh`}
+              numericValue={verifiedTier.energyKwh}
+              decimals={1}
+              suffix=" kWh"
               subtext={`Potential opportunities kept separate: ${potentialTier.energyKwh} kWh`}
               status="VERIFIED"
-              accent="teal"
+              accent="emerald"
               icon={<Sparkles className="h-4 w-4" />}
             />
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Financial Impact (Verified Demo)"
               value={formatInr(verifiedTier.costInr)}
               subtext={`Est. ${verifiedTier.co2Kg} kg CO2 · Rate ₹${tariff.marginalRateInrPerKwh}/kWh`}
@@ -498,27 +501,28 @@ export const GreenLedgerPage: React.FC = () => {
               accent="teal"
               icon={<IndianRupee className="h-4 w-4" />}
             />
-            <KpiCard
-              size="compact"
+            <MetricCard
               label="Verified Demonstration Records"
-              value={verifiedTier.count}
+              numericValue={verifiedTier.count}
+              decimals={0}
               subtext={`${inconclusiveTier.count} inconclusive kept separate`}
               status="VERIFIED"
+              accent="emerald"
               icon={<CheckCircle2 className="h-4 w-4" />}
             />
           </div>
 
           {/* B. One Compact Savings Lifecycle Strip: Potential -> Estimated -> Measured Difference -> Verified */}
-          <div className="ww-card p-4">
+          <BentoCard padding="sm">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-semibold text-[#17263D] dark:text-slate-100">
-                Savings Lifecycle Stages <span className="font-normal text-slate-500">(click any stage to filter records)</span>
+              <div className="text-xs font-semibold text-[var(--ww-text-primary)]">
+                Savings Lifecycle Stages <span className="font-normal text-[var(--ww-text-secondary)]">(click any stage to filter records)</span>
               </div>
               {statusFilter !== 'ALL' && (
                 <button
                   type="button"
                   onClick={() => setStatusFilter('ALL')}
-                  className="text-xs font-medium text-[#087F78] hover:underline"
+                  className="text-xs font-medium text-[#0D9488] hover:underline"
                 >
                   Show All Tiers
                 </button>
@@ -533,26 +537,26 @@ export const GreenLedgerPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setStatusFilter(active ? 'ALL' : t.tier)}
-                      className={`flex-1 min-w-[155px] rounded-lg border px-3 py-2.5 text-left transition ${
+                      className={`min-w-[155px] flex-1 rounded-xl border px-3 py-2.5 text-left transition-all ${
                         active
-                          ? 'border-[#087F78] bg-[#087F78]/[0.06] ring-1 ring-[#087F78]'
-                          : 'border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/50 hover:bg-slate-100/70'
+                          ? 'border-[#0D9488] bg-[#0D9488]/[0.07] ring-1 ring-[#0D9488]'
+                          : 'border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/65 hover:bg-[var(--ww-surface-elevated)]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[#17263D] dark:text-slate-100">
+                      <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[var(--ww-text-primary)]">
                         <span className="inline-flex items-center gap-1.5">
                           <span className={`h-2 w-2 rounded-full ${t.dotColor}`} />
                           {t.shortLabel}
                         </span>
-                        <span className="font-mono text-[11px] text-slate-500">{t.count}</span>
+                        <span className="font-mono text-[11px] text-[var(--ww-text-secondary)]">{t.count}</span>
                       </div>
-                      <div className="mt-1 font-mono text-sm font-bold text-[#17263D] dark:text-slate-100">
+                      <div className="mt-1 font-mono text-sm font-bold text-[var(--ww-text-primary)]">
                         {t.energyKwh} kWh
                       </div>
-                      <div className="text-[10px] text-slate-500">{t.subtitle}</div>
+                      <div className="text-[10px] text-[var(--ww-text-secondary)]">{t.subtitle}</div>
                     </button>
                     {idx < 3 && (
-                      <ArrowRight className="hidden self-center h-4 w-4 shrink-0 text-slate-400 lg:block" />
+                      <ArrowRight className="hidden h-4 w-4 shrink-0 self-center text-[var(--ww-text-secondary)] lg:block" />
                     )}
                   </React.Fragment>
                 );
@@ -564,30 +568,30 @@ export const GreenLedgerPage: React.FC = () => {
                 onClick={() =>
                   setStatusFilter(statusFilter === 'Inconclusive' ? 'ALL' : 'Inconclusive')
                 }
-                className={`min-w-[140px] rounded-lg border border-dashed px-3 py-2.5 text-left transition ${
+                className={`min-w-[140px] rounded-xl border border-dashed px-3 py-2.5 text-left transition ${
                   statusFilter === 'Inconclusive'
-                    ? 'border-orange-500 bg-orange-50/60'
-                    : 'border-orange-300 dark:border-orange-900 bg-orange-50/30 dark:bg-orange-950/20 hover:bg-orange-50/60'
+                    ? 'border-orange-500 bg-orange-500/15'
+                    : 'border-orange-400/50 bg-orange-500/10 hover:bg-orange-500/15'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1 text-xs font-semibold text-orange-900 dark:text-orange-300">
+                <div className="flex items-center justify-between gap-1 text-xs font-semibold text-orange-800 dark:text-orange-300">
                   <span>Inconclusive</span>
                   <span className="font-mono text-[11px]">{inconclusiveTier.count}</span>
                 </div>
-                <div className="mt-1 font-mono text-sm font-bold text-orange-800 dark:text-orange-400">
+                <div className="mt-1 font-mono text-sm font-bold text-orange-700 dark:text-orange-400">
                   {inconclusiveTier.energyKwh} kWh
                 </div>
-                <div className="text-[10px] text-orange-700 dark:text-orange-400/80">Kept separate</div>
+                <div className="text-[10px] text-orange-700/80 dark:text-orange-400/80">Kept separate</div>
               </button>
             </div>
-          </div>
+          </BentoCard>
 
           {/* C & D. Recent Savings Records (Max 5 Initially) */}
-          <div className="ww-card p-5 space-y-3">
+          <BentoCard className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="ww-section-heading">Recent Savings Records</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[var(--ww-text-secondary)]">
                   Showing up to 5 recent records ({filtered.length} total in current filter). Select a row to inspect formula inputs below.
                 </p>
               </div>
@@ -605,7 +609,7 @@ export const GreenLedgerPage: React.FC = () => {
                       setGlobalBuildingId('ALL');
                       setStatusFilter('ALL');
                     }}
-                    className="rounded-md bg-[#17263D] px-3 py-1.5 text-xs font-medium text-white"
+                    className="rounded-xl bg-[#101C2C] px-3 py-1.5 text-xs font-medium text-white dark:bg-[#0D9488]"
                   >
                     Reset Filters
                   </button>
@@ -627,24 +631,24 @@ export const GreenLedgerPage: React.FC = () => {
                           setSelectedLedgerId(entry.id);
                         }
                       }}
-                      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-xs transition cursor-pointer ${
+                      className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs transition ${
                         isSel
-                          ? 'border-[#087F78] bg-[#087F78]/[0.04]'
-                          : 'border-[#E4E9ED] dark:border-slate-800 bg-[#F8FAFB] dark:bg-slate-800/40 hover:bg-slate-100/70'
+                          ? 'border-[#0D9488] bg-[#0D9488]/[0.06]'
+                          : 'border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/60 hover:bg-[var(--ww-surface-elevated)]'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-[#17263D] dark:text-slate-100">
+                        <div className="font-semibold text-[var(--ww-text-primary)]">
                           {entry.buildingName} · {entry.circuitName}
                         </div>
-                        <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                        <div className="mt-0.5 truncate text-[11px] text-[var(--ww-text-secondary)]">
                           {entry.title}
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3">
                         <span
-                          className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                             LEDGER_BADGE[entry.ledgerStatus]
                           }`}
                         >
@@ -653,7 +657,7 @@ export const GreenLedgerPage: React.FC = () => {
                             : entry.ledgerStatus}
                         </span>
 
-                        <span className="font-mono text-sm font-bold text-[#087F78] dark:text-teal-400 min-w-[72px] text-right">
+                        <span className="min-w-[72px] text-right font-mono text-sm font-bold text-[#0D9488] dark:text-teal-400">
                           {entryPrimaryKwh(entry)} kWh
                         </span>
 
@@ -664,13 +668,13 @@ export const GreenLedgerPage: React.FC = () => {
                               e.stopPropagation();
                               setSelectedPassportId(entry.passportId!);
                             }}
-                            className="inline-flex items-center gap-1 rounded-md bg-[#17263D] px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#213554]"
+                            className="inline-flex items-center gap-1 rounded-xl bg-[#101C2C] px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#17283C] dark:bg-[#0D9488] dark:hover:bg-[#0F766E]"
                           >
                             <BookOpenCheck className="h-3.5 w-3.5 text-emerald-300" />{' '}
                             {entry.passportId}
                           </button>
                         ) : (
-                          <span className="min-w-[96px] text-right text-[11px] text-slate-400">
+                          <span className="min-w-[96px] text-right text-[11px] text-[var(--ww-text-secondary)]">
                             Pending M&amp;V
                           </span>
                         )}
@@ -680,7 +684,7 @@ export const GreenLedgerPage: React.FC = () => {
                 })}
               </div>
             )}
-          </div>
+          </BentoCard>
 
           {/* Expandable 1: Selected Record Calculation Methodology & Baseline Inputs */}
           {selectedEntry && inspectorDetails && (

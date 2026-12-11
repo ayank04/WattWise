@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
-  BarChart3,
   Bell,
   BookOpenCheck,
   Building2,
@@ -27,6 +26,7 @@ import {
   Pause,
   Play,
   Presentation,
+  Search,
   Settings,
   Shield,
   Sliders,
@@ -44,6 +44,7 @@ import { SavingsPassportModal } from '../common/SavingsPassportModal';
 import { ScrollToTopButton } from '../common/ScrollToTopButton';
 import { EmptyState } from '../common/EmptyState';
 import { Tooltip } from '../ui/Tooltip';
+import { CommandMenu, PageTransition } from '../ui';
 
 const SIDEBAR_STORAGE_KEY = 'wattwise_sidebar_collapsed_v1';
 
@@ -128,6 +129,7 @@ export const AppShell: React.FC<{
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'alerts'>('all');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   // Persist desktop sidebar collapsed preference
@@ -154,10 +156,16 @@ export const AppShell: React.FC<{
     setMobileMenuOpen(false);
   }, [location.pathname, location.search]);
 
-  // Keyboard Escape handler across drawers, popovers & passport modal
+  // Keyboard Ctrl+K / Cmd+K Command Menu & Escape handler across drawers, popovers & passport modal
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((v) => !v);
+        return;
+      }
       if (e.key === 'Escape') {
+        if (commandOpen) setCommandOpen(false);
         if (mobileMenuOpen) setMobileMenuOpen(false);
         if (notifOpen) setNotifOpen(false);
         if (profileOpen) setProfileOpen(false);
@@ -166,7 +174,7 @@ export const AppShell: React.FC<{
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMenuOpen, notifOpen, profileOpen, selectedPassportId, setSelectedPassportId]);
+  }, [commandOpen, mobileMenuOpen, notifOpen, profileOpen, selectedPassportId, setSelectedPassportId]);
 
   const openAnomaliesCount = anomalies.filter(
     (a) => a.reviewStatus === 'Unreviewed' || a.reviewStatus === 'Under Review'
@@ -355,7 +363,7 @@ export const AppShell: React.FC<{
           onClick={() => isMobile && setMobileMenuOpen(false)}
           className="flex min-w-0 flex-1 items-center gap-2.5"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#087F78]/12 text-[#087F78] ring-1 ring-[#087F78]/30 dark:bg-teal-500/20 dark:text-teal-300 dark:ring-teal-400/40">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0D9488] to-[#10B981] text-white shadow-sm">
             <Zap className="h-4 w-4" />
           </div>
           {!collapsed && (
@@ -363,8 +371,8 @@ export const AppShell: React.FC<{
               <div className="truncate text-sm font-bold tracking-tight text-[var(--ww-sidebar-text)]">
                 WattWise
               </div>
-              <div className="truncate text-[9.5px] font-semibold uppercase tracking-wide text-[#087F78] dark:text-teal-300">
-                Crimson Protocol · CodeRed &apos;26
+              <div className="truncate text-[10px] font-medium text-[#0D9488] dark:text-teal-300">
+                Energy Intelligence
               </div>
             </div>
           )}
@@ -441,20 +449,26 @@ export const AppShell: React.FC<{
                             if (isMobile) setMobileMenuOpen(false);
                           }}
                           aria-current={navActive ? 'page' : undefined}
-                          className={`group flex items-center rounded-lg py-1.5 text-xs font-medium transition-all duration-150 ${
+                          className={`group relative flex items-center rounded-xl py-2 text-xs font-medium transition-all duration-150 ${
                             collapsed
                               ? 'justify-center px-2'
                               : isChild
-                                ? 'justify-between pl-6 pr-2.5 text-[11px]'
-                                : 'justify-between px-2.5'
+                                ? 'justify-between pl-7 pr-2.5 text-[11px]'
+                                : 'justify-between px-3'
                           } ${
                             navActive
-                              ? 'bg-[var(--ww-sidebar-active-bg)] text-[var(--ww-sidebar-active-text)] shadow-2xs ring-1 ring-[#087F78]/30'
+                              ? 'bg-gradient-to-r from-[#0D9488] to-[#0F766E] text-white shadow-sm'
                               : isChild
                                 ? 'text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]'
                                 : 'text-[var(--ww-sidebar-text)] hover:bg-[var(--ww-sidebar-hover)]'
                           }`}
                         >
+                          {navActive && !collapsed && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-1 top-1.5 bottom-1.5 w-1 rounded-full bg-emerald-200/90"
+                            />
+                          )}
                           <span className="flex min-w-0 items-center gap-2.5">
                             <span
                               className={`transition-transform duration-150 group-hover:scale-105 ${
@@ -485,6 +499,7 @@ export const AppShell: React.FC<{
                           key={navItem.to}
                           content={navItem.tooltipLabel ?? navItem.label}
                           side="right"
+                          fullWidth
                         >
                           <div className="w-full">{linkEl}</div>
                         </Tooltip>
@@ -507,10 +522,10 @@ export const AppShell: React.FC<{
         })}
       </nav>
 
-      {/* Fixed Bottom Controls */}
-      <div className="shrink-0 space-y-2 border-t border-[var(--ww-sidebar-border)] p-2.5">
+      {/* Fixed Bottom Dock: Presentation + Theme + Profile + Collapse */}
+      <div className="shrink-0 space-y-2 border-t border-[var(--ww-sidebar-border)] p-3">
         {collapsed ? (
-          <Tooltip content="Start Presentation Mode" side="right">
+          <Tooltip content="Start Presentation Mode" side="right" fullWidth>
             <button
               type="button"
               onClick={() => {
@@ -518,7 +533,7 @@ export const AppShell: React.FC<{
                 setPresentationOpen(!presentationOpen);
               }}
               aria-label="Start Presentation"
-              className="flex w-full items-center justify-center rounded-lg border border-[#087F78]/35 bg-[#087F78]/10 p-2 text-[#087F78] hover:bg-[#087F78]/15 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
+              className="flex w-full items-center justify-center rounded-xl border border-[#0D9488]/35 bg-[#0D9488]/10 p-2 text-[#0D9488] hover:bg-[#0D9488]/15 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200"
             >
               <Presentation className="h-4 w-4" />
             </button>
@@ -531,38 +546,69 @@ export const AppShell: React.FC<{
               setPresentationOpen(!presentationOpen);
               if (isMobile) setMobileMenuOpen(false);
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#087F78]/35 bg-[#087F78]/10 px-3 py-1.5 text-xs font-semibold text-[#087F78] hover:bg-[#087F78]/15 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#0D9488]/35 bg-[#0D9488]/10 px-3 py-2 text-xs font-semibold text-[#0D9488] hover:bg-[#0D9488]/15 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200"
           >
             <Presentation className="h-3.5 w-3.5" />
             {presentationOpen ? 'Presentation Active' : 'Start Presentation'}
           </button>
         )}
 
+        {!collapsed ? (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-surface)] px-2.5 py-1.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0D9488]/15 text-[11px] font-bold text-[#0D9488] dark:text-teal-300">
+                {currentActorName.slice(0, 1)}
+              </span>
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-[11px] font-semibold text-[var(--ww-sidebar-text)]">
+                  {currentActorName}
+                </div>
+                <div className="truncate text-[10px] text-[var(--ww-sidebar-text-muted)]">
+                  {currentRole}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={isDark ? 'Sidebar switch to light mode' : 'Sidebar switch to dark mode'}
+              className="rounded-lg p-1.5 text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]"
+            >
+              {isDark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+        ) : (
+          <Tooltip content={isDark ? 'Switch to light mode' : 'Switch to dark mode'} side="right" fullWidth>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Sidebar switch to light mode' : 'Sidebar switch to dark mode'}
+              className="flex w-full items-center justify-center rounded-xl border border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-surface)] p-2 text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]"
+            >
+              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </Tooltip>
+        )}
+
         {!isMobile && (
-          <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="right">
+          <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="right" fullWidth>
             <button
               type="button"
               onClick={() => setSidebarCollapsed((c) => !c)}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-surface)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--ww-sidebar-border)] bg-transparent px-2.5 py-1.5 text-[11px] font-medium text-[var(--ww-sidebar-text-muted)] hover:bg-[var(--ww-sidebar-hover)] hover:text-[var(--ww-sidebar-text)]"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-3.5 w-3.5" />
               ) : (
                 <>
                   <PanelLeftClose className="h-3.5 w-3.5" />
-                  <span>Collapse Sidebar</span>
+                  <span>Collapse</span>
                 </>
               )}
             </button>
           </Tooltip>
-        )}
-
-        {!collapsed && (
-          <div className="flex items-center gap-1.5 px-1 text-[10px] text-[var(--ww-sidebar-text-muted)]">
-            <BarChart3 className="h-3 w-3 shrink-0 text-[#087F78] dark:text-teal-400" />
-            <span className="truncate">Find the Waste. Explain the Cause. Prove the Saving.</span>
-          </div>
         )}
       </div>
     </>
@@ -570,11 +616,11 @@ export const AppShell: React.FC<{
 
   return (
     <div className="flex min-h-screen bg-[var(--ww-bg)] text-[var(--ww-text-primary)]">
-      {/* Desktop Floating Collapsible Sidebar (Theme-Aware Light/Dark, 16px margin, 18px radius) */}
+      {/* Desktop Floating Collapsible Glass Sidebar (20px radius, 16px margin) */}
       {!presentationOpen && (
         <aside
           aria-label="Primary Sidebar Navigation"
-          className={`no-print hidden lg:flex fixed left-4 top-4 bottom-4 z-40 flex-col overflow-hidden rounded-[18px] border border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-bg)] text-[var(--ww-sidebar-text)] shadow-[var(--ww-shadow-float)] transition-[width,background-color,border-color,color] duration-200 ease-out ${
+          className={`no-print hidden lg:flex fixed left-4 top-4 bottom-4 z-40 flex-col overflow-hidden rounded-[20px] border border-[var(--ww-sidebar-border)] bg-[var(--ww-sidebar-bg)] text-[var(--ww-sidebar-text)] backdrop-blur-md shadow-[var(--ww-shadow-float)] transition-[width,background-color,border-color,color] duration-200 ease-out ${
             sidebarCollapsed ? 'w-[76px]' : 'w-[250px]'
           }`}
         >
@@ -648,8 +694,21 @@ export const AppShell: React.FC<{
                 </span>
               </div>
 
-              {/* Right: Building, Date Range, Clock, Role, Theme Toggle, Notifications, Profile */}
+              {/* Right: Quick Command Menu, Building, Date Range, Clock, Role, Theme Toggle, Notifications, Profile */}
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCommandOpen(true)}
+                  aria-label="Open Quick Command Menu"
+                  className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)] px-2.5 py-1 text-xs text-[var(--ww-text-muted)] hover:border-[#0D9488]/50 hover:text-[var(--ww-text-primary)]"
+                >
+                  <Search className="h-3.5 w-3.5 text-[#0D9488]" />
+                  <span>Quick jump…</span>
+                  <kbd className="rounded bg-[var(--ww-surface)] px-1.5 py-0.2 font-mono text-[10px] text-[var(--ww-text-muted)] border border-[var(--ww-border)]">
+                    ⌘K
+                  </kbd>
+                </button>
+
                 {/* Global Building Selector */}
                 <div className="flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs">
                   <Building2 className="h-3.5 w-3.5 text-teal-700" />
@@ -847,10 +906,10 @@ export const AppShell: React.FC<{
         )}
 
         {/* Standardized Content Canvas with Subtle Route Transition */}
-        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-7">
-          <div key={location.pathname} className="page-enter mx-auto max-w-[1520px]">
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <PageTransition key={location.pathname + location.search} className="mx-auto max-w-[1480px]">
             {children}
-          </div>
+          </PageTransition>
         </main>
       </div>
 
@@ -975,6 +1034,9 @@ export const AppShell: React.FC<{
           </div>
         </div>
       )}
+
+      {/* Global Command Menu (⌘K / Ctrl+K) */}
+      <CommandMenu open={commandOpen} onClose={() => setCommandOpen(false)} />
 
       {/* Global Savings Passport Modal */}
       <SavingsPassportModal

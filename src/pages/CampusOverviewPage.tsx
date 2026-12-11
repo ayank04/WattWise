@@ -16,10 +16,15 @@ import {
 } from 'lucide-react';
 import { useWattWise } from '../store/WattWiseContext';
 import { PageHeader } from '../components/common/PageHeader';
-import { KpiCard } from '../components/common/KpiCard';
 import { EChartsWrapper } from '../components/common/EChartsWrapper';
 import { ChartCard } from '../components/charts/ChartCard';
-import { LoadingIndicator } from '../components/ui/LoadingState';
+import {
+  AnimatedProgress,
+  BentoCard,
+  MetricCard,
+  SectionHeader,
+  SkeletonLoader,
+} from '../components/ui';
 import { DisclosureSection } from '../components/ui/DisclosureSection';
 import { DataStatusBadge, HealthBadge, SeverityBadge } from '../components/common/StatusBadge';
 import {
@@ -101,7 +106,7 @@ function BuildingThumbnail({ buildingId, active }: { buildingId: string; active:
       height="42"
       viewBox="0 0 80 42"
       aria-hidden="true"
-      className="shrink-0 rounded-md border border-[#E4E9ED] bg-[#F5F7F8]"
+      className="shrink-0 rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]"
     >
       {renderShape()}
     </svg>
@@ -271,6 +276,23 @@ export const CampusOverviewPage: React.FC = () => {
 
   const onlineGateways = gateways.filter((g) => g.heartbeatStatus === 'Online').length;
 
+  const campusSparkPoints = useMemo(() => {
+    const tl = aggregateMainMeterTimeline(readings, globalBuildingId);
+    const dayTotals = new Map<string, number>();
+    tl.forEach((p) => {
+      const d = p.timestamp.slice(0, 10);
+      dayTotals.set(d, (dayTotals.get(d) ?? 0) + p.energyKwh);
+    });
+    return Array.from(dayTotals.values()).map((v) => Number(v.toFixed(1)));
+  }, [readings, globalBuildingId]);
+
+  const expectedDeltaPct =
+    totals.expectedTotalKwh > 0
+      ? Number(
+          (((totals.totalKwh - totals.expectedTotalKwh) / totals.expectedTotalKwh) * 100).toFixed(1)
+        )
+      : 0;
+
   const buildingChartOption: EChartsOption = useMemo(() => {
     const sorted = totals.byBuilding.slice().sort((a, b) => b.totalKwh - a.totalKwh);
     return {
@@ -280,27 +302,40 @@ export const CampusOverviewPage: React.FC = () => {
       xAxis: {
         type: 'category',
         data: sorted.map((b) => b.buildingName.replace(' Block', '')),
-        axisLabel: { fontSize: 11, color: '#334155' },
+        axisLabel: { fontSize: 11, color: '#64748b' },
       },
       yAxis: {
         type: 'value',
         name: 'kWh',
         axisLabel: { fontSize: 10, color: '#64748b' },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } },
       },
       series: [
         {
           name: 'Observed (kWh)',
           type: 'bar',
           barMaxWidth: 28,
-          itemStyle: { color: '#0f766e', borderRadius: [4, 4, 0, 0] },
+          itemStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: '#0D9488' },
+                { offset: 1, color: '#14B8A6' },
+              ],
+            },
+            borderRadius: [6, 6, 0, 0],
+          },
           data: sorted.map((b) => b.totalKwh),
         },
         {
           name: 'Expected Energy Use (kWh)',
           type: 'bar',
           barMaxWidth: 28,
-          itemStyle: { color: '#cbd5e1', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: '#94a3b8', borderRadius: [6, 6, 0, 0] },
           data: sorted.map((b) => b.expectedKwh),
         },
       ],
@@ -321,7 +356,7 @@ export const CampusOverviewPage: React.FC = () => {
               value={globalBuildingId}
               onChange={(e) => setGlobalBuildingId(e.target.value)}
               aria-label="Overview building filter"
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D] shadow-2xs focus:border-[#087F78]"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)] shadow-2xs focus:border-[#0D9488]"
             >
               <option value="ALL">Entire Campus (5 Blocks)</option>
               {buildings.map((b) => (
@@ -336,7 +371,7 @@ export const CampusOverviewPage: React.FC = () => {
                 setGlobalDateRangeDays(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))
               }
               aria-label="Overview date range filter"
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1.5 text-xs font-medium text-[#17263D] shadow-2xs focus:border-[#087F78]"
+              className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)] shadow-2xs focus:border-[#0D9488]"
             >
               <option value="1">Last 24 Hours</option>
               <option value="3">Last 3 Days</option>
@@ -347,7 +382,7 @@ export const CampusOverviewPage: React.FC = () => {
                 setPresentationStep(0);
                 setPresentationOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-md bg-[#087F78] px-4 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-[#066963]"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95"
             >
               <Presentation className="h-3.5 w-3.5 text-teal-100" /> Start Presentation
             </button>
@@ -355,78 +390,96 @@ export const CampusOverviewPage: React.FC = () => {
         }
       />
 
-      {/* Five Primary Executive KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <KpiCard
-          size="compact"
+      {/* Five Primary Executive KPI Cards — Asymmetric Bento Layout (2 featured + 3 compact) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <MetricCard
+          className="lg:col-span-3"
           label="Total Campus Energy"
-          value={`${totals.totalKwh.toLocaleString()} kWh`}
+          numericValue={totals.totalKwh}
+          decimals={1}
+          suffix=" kWh"
           subtext={`Expected use: ${totals.expectedTotalKwh.toLocaleString()} kWh`}
           status="SIMULATED"
           accent="teal"
           icon={<Zap className="h-4 w-4" />}
+          sparkline={campusSparkPoints}
+          trend={{
+            direction: expectedDeltaPct > 0.2 ? 'up' : expectedDeltaPct < -0.2 ? 'down' : 'flat',
+            label: `${expectedDeltaPct > 0 ? '+' : ''}${expectedDeltaPct}% vs expected`,
+            tone: expectedDeltaPct > 1.5 ? 'warning' : 'positive',
+          }}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
+          className="lg:col-span-3"
           label="Current Campus Demand"
-          value={`${totals.currentDemandKw} kW`}
+          numericValue={totals.currentDemandKw}
+          decimals={2}
+          suffix=" kW"
           subtext={`Peak: ${totals.peakDemandKw} kW @ ${totals.peakTimestamp.slice(11, 16) || '--:--'} IST`}
           status="SIMULATED"
+          accent="default"
           icon={<Activity className="h-4 w-4" />}
+          trend={{
+            direction: 'flat',
+            label: `15-min interval · ${selectedBuildingName === 'All 5 Campus Buildings' ? 'Campus Total' : selectedBuildingName}`,
+            tone: 'neutral',
+          }}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
+          className="lg:col-span-2"
           label="Buildings Monitored"
           value={globalBuildingId === 'ALL' ? `${buildings.length} Blocks` : '1 Selected'}
           subtext={`${onlineGateways} / ${gateways.length} edge gateways online`}
           status="SIMULATED"
           icon={<Building2 className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
+          className="lg:col-span-2"
           label="Active Issues"
-          value={`${activeIssues.length} Open`}
+          numericValue={activeIssues.length}
+          decimals={0}
+          suffix=" Open"
           subtext={`${filteredAnomalies.length} total alerts flagged`}
           status="DERIVED"
           accent={activeIssues.length > 0 ? 'orange' : 'teal'}
           icon={<AlertTriangle className="h-4 w-4" />}
         />
-        <KpiCard
-          size="compact"
+        <MetricCard
+          className="lg:col-span-2"
           label="Potential Savings"
-          value={`${potentialSavingsKwh} kWh`}
+          numericValue={potentialSavingsKwh}
+          decimals={0}
+          suffix=" kWh"
           subtext={`${verifiedDemoSavingsKwh} kWh verified (demo)`}
           status="ESTIMATED"
-          accent="teal"
+          accent="emerald"
           icon={<Sparkles className="h-4 w-4" />}
         />
       </div>
 
       {/* Section A: Campus Energy Performance (One Clear 7-Day Chart) */}
-      <section className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="ww-section-heading">Campus Energy Performance</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Actual consumption vs Expected Energy Use across {selectedBuildingName} ({dateRangeLabel})
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link
-              to="/explorer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#087F78] hover:underline"
-            >
-              3D Campus Twin <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              to="/monitoring"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#087F78] hover:underline"
-            >
-              Energy Monitoring <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-        <Suspense fallback={<LoadingIndicator label="Loading seven-day energy chart…" />}>
+      <section className="space-y-3">
+        <SectionHeader
+          title="Campus Energy Performance"
+          subtitle={`Actual consumption vs Expected Energy Use across ${selectedBuildingName} (${dateRangeLabel})`}
+          actions={
+            <div className="flex items-center gap-3">
+              <Link
+                to="/explorer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D9488] hover:underline"
+              >
+                3D Campus Twin <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                to="/monitoring"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D9488] hover:underline"
+              >
+                Energy Monitoring <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          }
+        />
+        <Suspense fallback={<SkeletonLoader variant="chart" />}>
           <AdvancedEnergyTimelineChart
             buildingId={globalBuildingId}
             onBuildingChange={setGlobalBuildingId}
@@ -439,100 +492,105 @@ export const CampusOverviewPage: React.FC = () => {
 
       {/* Section B: Your Campus (All Five Building Cards) */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="ww-section-heading">Your Campus</h2>
-            <p className="text-xs text-slate-500">
-              All five campus buildings showing energy consumption, active issues, status, and
-              seven-day trend.
-            </p>
-          </div>
-          {globalBuildingId !== 'ALL' && (
-            <button
-              type="button"
-              onClick={() => setGlobalBuildingId('ALL')}
-              className="rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1 text-xs font-medium text-[#17263D] hover:bg-[#F5F7F8]"
-            >
-              Show Entire Campus
-            </button>
-          )}
-        </div>
+        <SectionHeader
+          title="Your Campus"
+          subtitle="All five campus buildings showing energy consumption, active issues, status, and seven-day trend."
+          actions={
+            globalBuildingId !== 'ALL' ? (
+              <button
+                type="button"
+                onClick={() => setGlobalBuildingId('ALL')}
+                className="rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ww-text-primary)] hover:bg-[var(--ww-surface-elevated)]"
+              >
+                Show Entire Campus
+              </button>
+            ) : undefined
+          }
+        />
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {buildingCards.map((card) => {
             const isSel = globalBuildingId === card.building.id;
             return (
-              <div
+              <BentoCard
                 key={card.building.id}
-                onClick={() =>
-                  setGlobalBuildingId(isSel ? 'ALL' : card.building.id)
-                }
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setGlobalBuildingId(isSel ? 'ALL' : card.building.id);
-                  }
-                }}
-                aria-pressed={isSel}
-                className={`ww-card ww-card-interactive cursor-pointer p-4 text-left flex flex-col justify-between ${
+                interactive
+                padding="sm"
+                className={`flex cursor-pointer flex-col justify-between text-left ${
                   isSel
-                    ? 'border-[#087F78] bg-[#087F78]/[0.04] ring-2 ring-[#087F78]/20'
-                    : 'border-[#E4E9ED] bg-white'
+                    ? 'border-[#0D9488] bg-[#0D9488]/[0.05] ring-2 ring-[#0D9488]/20'
+                    : ''
                 }`}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <BuildingThumbnail buildingId={card.building.id} active={isSel} />
-                    <HealthBadge status={card.statusLabel} />
-                  </div>
-
-                  <div className="mt-2.5 text-[13px] font-semibold text-[#17263D] leading-snug">
-                    {card.building.name}
-                  </div>
-
-                  <div className="mt-2.5 flex items-end justify-between gap-2">
-                    <div>
-                      <div className="ww-label text-[10px]">
-                        Energy ({globalDateRangeDays}d)
-                      </div>
-                      <div className="font-mono text-base font-bold tabular-nums text-[#17263D]">
-                        {card.totalKwh.toLocaleString()} kWh
-                      </div>
+                <div
+                  onClick={() =>
+                    setGlobalBuildingId(isSel ? 'ALL' : card.building.id)
+                  }
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setGlobalBuildingId(isSel ? 'ALL' : card.building.id);
+                    }
+                  }}
+                  aria-pressed={isSel}
+                  className="flex h-full flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <BuildingThumbnail buildingId={card.building.id} active={isSel} />
+                      <HealthBadge status={card.statusLabel} />
                     </div>
-                    <BuildingMiniTrend
-                      points={card.sparkPoints}
-                      stroke={card.activeIssueCount > 0 ? '#d97706' : '#087F78'}
-                    />
+
+                    <div className="mt-2.5 text-[13px] font-semibold leading-snug text-[var(--ww-text-primary)]">
+                      {card.building.name}
+                    </div>
+
+                    <div className="mt-2.5 flex items-end justify-between gap-2">
+                      <div>
+                        <div className="ww-label text-[10px]">
+                          Energy ({globalDateRangeDays}d)
+                        </div>
+                        <div className="font-mono text-base font-bold tabular-nums text-[var(--ww-text-primary)]">
+                          {card.totalKwh.toLocaleString()} kWh
+                        </div>
+                      </div>
+                      <BuildingMiniTrend
+                        points={card.sparkPoints}
+                        stroke={card.activeIssueCount > 0 ? '#d97706' : '#0D9488'}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--ww-border)] pt-2.5 text-[11px] text-[var(--ww-text-secondary)]">
+                    <span>
+                      Issues:{' '}
+                      <strong
+                        className={
+                          card.activeIssueCount > 0
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-[#0D9488] dark:text-teal-300'
+                        }
+                      >
+                        {card.activeIssueCount}
+                      </strong>{' '}
+                      · <span className="font-mono">{card.currentKw} kW</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setGlobalBuildingId(card.building.id);
+                        navigate('/explorer');
+                      }}
+                      className="inline-flex items-center gap-0.5 font-semibold text-[#0D9488] hover:underline dark:text-teal-300"
+                    >
+                      View Details <ArrowRight className="h-3 w-3" />
+                    </button>
                   </div>
                 </div>
-
-                <div className="mt-3 flex items-center justify-between border-t border-[#E4E9ED] pt-2 text-[11px] text-slate-600">
-                  <span>
-                    Issues:{' '}
-                    <strong
-                      className={
-                        card.activeIssueCount > 0 ? 'text-amber-700' : 'text-[#087F78]'
-                      }
-                    >
-                      {card.activeIssueCount}
-                    </strong>{' '}
-                    · <span className="font-mono">{card.currentKw} kW</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setGlobalBuildingId(card.building.id);
-                      navigate('/explorer');
-                    }}
-                    className="inline-flex items-center gap-0.5 font-semibold text-[#087F78] hover:underline"
-                  >
-                    View Details <ArrowRight className="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
+              </BentoCard>
             );
           })}
         </div>
@@ -541,26 +599,24 @@ export const CampusOverviewPage: React.FC = () => {
       {/* Section C (Priority Attention: Top 3 Unresolved Issues) + Section D (Savings Overview) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Section C: Priority Attention */}
-        <section className="ww-card border-[#E4E9ED] bg-white p-5 lg:col-span-7">
-          <div className="mb-3 flex items-center justify-between gap-2">
+        <BentoCard className="lg:col-span-7">
+          <div className="mb-3.5 flex items-center justify-between gap-2">
             <div>
-              <h2 className="ww-section-heading">
-                Priority Attention
-              </h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="ww-section-heading">Priority Attention</h2>
+              <p className="text-xs text-[var(--ww-text-secondary)]">
                 Three highest-priority unresolved unusual consumption alerts awaiting review
               </p>
             </div>
             <Link
               to="/anomalies"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#087F78] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D9488] hover:underline"
             >
               View All ({activeIssues.length}) <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           {activeIssues.length === 0 ? (
-            <div className="rounded-lg border border-[#159B77]/30 bg-[#159B77]/10 p-4 text-xs text-[#087F78]">
+            <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-4 text-xs text-[#0D9488] dark:text-teal-300">
               No unresolved priority alerts in {selectedBuildingName}.
             </div>
           ) : (
@@ -568,30 +624,32 @@ export const CampusOverviewPage: React.FC = () => {
               {activeIssues.slice(0, 3).map((issue) => (
                 <div
                   key={issue.id}
-                  className="ww-card-interactive flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E4E9ED] bg-[#F8FAFB] p-3.5"
+                  className="ww-card-interactive flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/60 p-3.5"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-[#17263D]">
+                      <span className="text-xs font-semibold text-[var(--ww-text-primary)]">
                         {issue.buildingName} · {issue.circuitName}
                       </span>
                       <SeverityBadge severity={issue.severity} />
                     </div>
-                    <p className="mt-1 truncate text-xs text-slate-600">{issue.title}</p>
+                    <p className="mt-1 truncate text-xs text-[var(--ww-text-secondary)]">
+                      {issue.title}
+                    </p>
                   </div>
 
                   <div className="flex items-center gap-3">
                     <div className="text-right font-mono text-xs tabular-nums">
-                      <div className="font-bold text-amber-700">
+                      <div className="font-bold text-amber-600 dark:text-amber-400">
                         {issue.observedDemandKw} kW vs {issue.expectedBaselineKw} kW
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[11px] text-[var(--ww-text-secondary)]">
                         ~{issue.estimatedExcessKwh} kWh excess
                       </div>
                     </div>
                     <Link
                       to={`/anomalies?id=${issue.id}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#E4E9ED] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#087F78] hover:bg-[#F5F7F8]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--ww-border)] bg-[var(--ww-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[#0D9488] hover:bg-[var(--ww-surface-elevated)] dark:text-teal-300"
                     >
                       Investigate <ArrowRight className="h-3 w-3" />
                     </Link>
@@ -600,17 +658,15 @@ export const CampusOverviewPage: React.FC = () => {
               ))}
             </div>
           )}
-        </section>
+        </BentoCard>
 
         {/* Section D: Savings Overview */}
-        <section className="ww-card border-[#E4E9ED] bg-white p-5 lg:col-span-5 flex flex-col justify-between">
+        <BentoCard className="flex flex-col justify-between lg:col-span-5">
           <div>
-            <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="mb-3.5 flex items-center justify-between gap-2">
               <div>
-                <h2 className="ww-section-heading">
-                  Savings Overview
-                </h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="ww-section-heading">Savings Overview</h2>
+                <p className="text-xs text-[var(--ww-text-secondary)]">
                   Identified opportunity &amp; illustrative impact ({selectedBuildingName})
                 </p>
               </div>
@@ -618,45 +674,54 @@ export const CampusOverviewPage: React.FC = () => {
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between rounded-lg border border-[#E4E9ED] bg-[#F8FAFB] px-3.5 py-2.5">
-                <span className="inline-flex items-center gap-2 text-slate-600">
-                  <Sparkles className="h-4 w-4 text-[#087F78]" /> Potential Energy Opportunity
+              <div className="flex items-center justify-between rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/60 px-3.5 py-2.5">
+                <span className="inline-flex items-center gap-2 text-[var(--ww-text-secondary)]">
+                  <Sparkles className="h-4 w-4 text-[#0D9488]" /> Potential Energy Opportunity
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-[#17263D]">
+                <span className="font-mono text-sm font-bold tabular-nums text-[var(--ww-text-primary)]">
                   {potentialSavingsKwh} kWh
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-[#E4E9ED] bg-[#F8FAFB] px-3.5 py-2.5">
-                <span className="inline-flex items-center gap-2 text-slate-600">
-                  <IndianRupee className="h-4 w-4 text-[#087F78]" /> Indicative Financial Impact
+              <div className="flex items-center justify-between rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/60 px-3.5 py-2.5">
+                <span className="inline-flex items-center gap-2 text-[var(--ww-text-secondary)]">
+                  <IndianRupee className="h-4 w-4 text-[#0D9488]" /> Indicative Financial Impact
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-[#17263D]">
+                <span className="font-mono text-sm font-bold tabular-nums text-[var(--ww-text-primary)]">
                   {formatInr(indicativeSavingsCostInr)}
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-[#E4E9ED] bg-[#F8FAFB] px-3.5 py-2.5">
-                <span className="inline-flex items-center gap-2 text-slate-600">
-                  <Leaf className="h-4 w-4 text-[#159B77]" /> Estimated CO2 Impact
+              <div className="flex items-center justify-between rounded-xl border border-[var(--ww-border)] bg-[var(--ww-surface-elevated)]/60 px-3.5 py-2.5">
+                <span className="inline-flex items-center gap-2 text-[var(--ww-text-secondary)]">
+                  <Leaf className="h-4 w-4 text-[#10B981]" /> Estimated CO2 Impact
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-[#17263D]">
+                <span className="font-mono text-sm font-bold tabular-nums text-[var(--ww-text-primary)]">
                   {estimatedSavingsCo2Kg} kg CO2
                 </span>
               </div>
             </div>
+
+            <div className="mt-3.5">
+              <AnimatedProgress
+                label="Verified vs Identified Opportunity (Demo)"
+                value={verifiedDemoSavingsKwh}
+                max={Math.max(1, potentialSavingsKwh)}
+                tone="emerald"
+              />
+            </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E9ED] pt-3">
-            <span className="text-[11px] text-slate-500">
-              Verified Demo Savings: <strong className="text-[#087F78]">{verifiedDemoSavingsKwh} kWh</strong>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ww-border)] pt-3">
+            <span className="text-[11px] text-[var(--ww-text-secondary)]">
+              Verified Demo Savings: <strong className="text-[#0D9488] dark:text-teal-300">{verifiedDemoSavingsKwh} kWh</strong>
             </span>
             <Link
               to="/ledger"
-              className="inline-flex items-center gap-1 rounded-md bg-[#17263D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#213554]"
+              className="inline-flex items-center gap-1 rounded-xl bg-[#101C2C] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#17283C] dark:bg-[#0D9488] dark:hover:bg-[#0F766E]"
             >
               Open Green Ledger <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-        </section>
+        </BentoCard>
       </div>
 
       {/* Progressive Disclosure: Interactive 3D Campus Twin, Block Comparison & Workflows */}
